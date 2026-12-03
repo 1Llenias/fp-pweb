@@ -1,0 +1,15 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// TODO: Definisikan minimal 4 tabel sesuai topik proyek akhir:
+// 1. Master / Kategori (untuk dropdown & ringkasan dashboard)
+// 2. Entitas utama / Induk transaksi (dengan enum >= 4 status + percabangan keputusan)
+// 3. Tabel Detail / Penghubung (relasi induk-detail dan many-to-many)
+// 4. Tabel Log Aktivitas (dicatat dalam prisma.$transaction bersama perubahan data)
