@@ -6,6 +6,10 @@ dist/
 build/
 *.tsbuildinfo
 
+# Local dev database
+*.db
+*.db-journal
+
 # Environment variables
 .env
 .env.local

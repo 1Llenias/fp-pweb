@@ -16,6 +16,8 @@ export const env = {
   CORS_ORIGIN: corsOriginRaw,
   DATABASE_URL: process.env.DATABASE_URL,
   DIRECT_URL: process.env.DIRECT_URL,
+  JWT_SECRET: process.env.JWT_SECRET ?? 'dev-secret-change-me-in-production',
+  JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN ?? '7d',
   corsOrigins: corsOriginRaw
     .split(',')
     .map((origin) => origin.trim())
