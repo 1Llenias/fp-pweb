@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
-import { Spinner } from '@/components/atoms';
+import { LoadingState } from '@/components/molecules';
 import { useAuth } from '@/context/AuthContext';
 
 export function ProtectedRoute() {
@@ -8,8 +8,8 @@ export function ProtectedRoute() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-300">
-        <Spinner size="lg" />
+      <div className="min-h-screen bg-slate-950">
+        <LoadingState label="Memeriksa sesi..." className="min-h-screen" />
       </div>
     );
   }

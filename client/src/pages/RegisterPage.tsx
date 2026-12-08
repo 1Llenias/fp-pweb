@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Button, Input, Typography } from '@/components/atoms';
-import { FormField } from '@/components/molecules';
+import { ErrorBanner, FormField } from '@/components/molecules';
 import { useAuth } from '@/context/AuthContext';
 import { ApiClientError } from '@/lib/apiClient';
 
@@ -40,11 +40,7 @@ export function RegisterPage() {
           <Typography variant="muted">Buat akun untuk mengajukan peminjaman alat</Typography>
         </div>
 
-        {error && (
-          <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
-            {error}
-          </div>
-        )}
+        {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
 
         <FormField label="Nama" htmlFor="name">
           <Input
