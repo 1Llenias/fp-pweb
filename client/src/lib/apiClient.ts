@@ -1,4 +1,5 @@
 import type { ApiResponse } from '@fp-pweb/shared';
+import { getToken } from '@/lib/token';
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
 
@@ -18,10 +19,12 @@ export class ApiClientError extends Error {
 
 export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const token = getToken();
   const response = await fetch(`${API_BASE_URL}${normalizedPath}`, {
     ...init,
     headers: {
       'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init?.headers,
     },
   });

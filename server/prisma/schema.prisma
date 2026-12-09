@@ -3,12 +3,26 @@ generator client {
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
 }
 
-// TODO: Definisikan minimal 4 tabel sesuai topik proyek akhir:
+// NOTE (Anggota D): schema sementara memakai SQLite untuk development lokal.
+// SQLite tidak mendukung enum, jadi `role` disimpan sebagai String ("ADMIN" | "USER").
+// Saat pindah ke NeonDB (PostgreSQL), ubah `provider` menjadi "postgresql",
+// tambahkan kembali `directUrl = env("DIRECT_URL")`, dan boleh diubah menjadi enum.
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("USER") // "ADMIN" | "USER"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// TODO (Anggota A): Definisikan minimal 4 tabel sesuai topik proyek akhir:
 // 1. Master / Kategori (untuk dropdown & ringkasan dashboard)
 // 2. Entitas utama / Induk transaksi (dengan enum >= 4 status + percabangan keputusan)
 // 3. Tabel Detail / Penghubung (relasi induk-detail dan many-to-many)
