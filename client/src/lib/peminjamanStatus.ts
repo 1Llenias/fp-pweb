@@ -1,4 +1,5 @@
 import type { StatusTone } from '@/types/common.types';
+import { STATUS_PEMINJAMAN_LABEL } from '@fp-pweb/shared';
 import { isPastDate } from '@/lib/format';
 import type {
   PeminjamanAction,
@@ -6,12 +7,7 @@ import type {
   PeminjamanStatus,
 } from '@/types/peminjaman.types';
 
-export const PEMINJAMAN_STATUS_LABEL: Record<PeminjamanStatus, string> = {
-  DIAJUKAN: 'Diajukan',
-  DISETUJUI: 'Disetujui',
-  DIKEMBALIKAN: 'Dikembalikan',
-  DITOLAK: 'Ditolak',
-};
+export const PEMINJAMAN_STATUS_LABEL: Record<PeminjamanStatus, string> = STATUS_PEMINJAMAN_LABEL;
 
 export const PEMINJAMAN_STATUS_TONE: Record<PeminjamanStatus, StatusTone> = {
   DIAJUKAN: 'warning',

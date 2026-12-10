@@ -238,7 +238,7 @@ export function PeminjamanDetailPage() {
                   return (
                     <tr key={row.id} className="border-t border-slate-800/80">
                       <td className="px-4 py-3 text-slate-200">{row.alatNama}</td>
-                      <td className="px-4 py-3 font-mono text-xs text-slate-400">{row.kodeAlat}</td>
+                      <td className="px-4 py-3 font-mono text-xs text-slate-400">{row.kodeAlat ?? '—'}</td>
                       <td className="px-4 py-3 text-slate-200">{row.jumlah}</td>
                       <td className={`px-4 py-3 ${tidakCukup ? 'text-rose-300' : 'text-slate-300'}`}>
                         {row.stokTersedia}

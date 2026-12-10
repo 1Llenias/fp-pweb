@@ -1,7 +1,8 @@
 import type { PaginationMeta, StatusTone } from '@/types/common.types';
+import type { StatusPeminjaman } from '@fp-pweb/shared';
 
 /** Harus identik dengan enum StatusPeminjaman di server/prisma/schema.prisma */
-export type PeminjamanStatus = 'DIAJUKAN' | 'DISETUJUI' | 'DIKEMBALIKAN' | 'DITOLAK';
+export type PeminjamanStatus = StatusPeminjaman;
 
 export type PeminjamanAction = 'approve' | 'reject' | 'return';
 
@@ -9,7 +10,7 @@ export interface PeminjamanItem {
   id: string;
   alatId: string;
   alatNama: string;
-  kodeAlat: string;
+  kodeAlat?: string;
   jumlah: number;
   stokTersedia: number;
 }

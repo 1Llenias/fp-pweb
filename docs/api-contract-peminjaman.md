@@ -4,6 +4,8 @@ Status: **usulan slice untuk digabung ke kontrak induk** Â· Pemilik: Anggota C Â
 
 Dokumen ini hanya mencakup endpoint yang dimiliki C. Endpoint pembuatan pengajuan (keranjang) milik B, endpoint kategori/alat milik A, endpoint audit log milik D.
 
+**Status implementasi:** sudah dibuat di `server/src/{routes,controllers,services}/peminjaman.*` (list, detail, approve, reject, return) memakai `stok.service.ts`. UI admin masih memakai mock sampai integrasi diuji dengan database seed.
+
 ---
 
 ## 1. Konvensi umum
