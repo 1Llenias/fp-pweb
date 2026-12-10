@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -18,8 +18,14 @@ model User {
   email     String   @unique
   password  String
   role      String   @default("USER") // "ADMIN" | "USER"
+  trustScore Int      @default(100) // dipakai Trust Score / Auto-Approve (D)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  pengajuan    Peminjaman[] @relation("Pemohon")
+  diproses     Peminjaman[] @relation("Pemroses")
+  unitTerakhir UnitAlat[]
+  auditLogs    AuditLog[]
 }
 
 // TODO (Anggota A): Definisikan minimal 4 tabel sesuai topik proyek akhir:
@@ -27,3 +33,176 @@ model User {
 // 2. Entitas utama / Induk transaksi (dengan enum >= 4 status + percabangan keputusan)
 // 3. Tabel Detail / Penghubung (relasi induk-detail dan many-to-many)
 // 4. Tabel Log Aktivitas (dicatat dalam prisma.$transaction bersama perubahan data)
+
+enum StatusPeminjaman {
+  DIAJUKAN
+  DISETUJUI
+  DITOLAK
+  DIKEMBALIKAN
+}
+
+enum StatusUnit {
+  READY
+  DIPINJAM
+  MAINTENANCE
+  RUSAK
+}
+
+// ---------------------------------------------------------------------
+// KATALOG & STOK
+// ---------------------------------------------------------------------
+
+model Kategori {
+  id        String   @id @default(cuid())
+  nama      String   @unique
+  deskripsi String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  alat Alat[]
+}
+
+// MODEL STOK HIBRIDA
+// - stokTotal / stokTersedia adalah sumber kebenaran untuk transaksi (semua alat).
+// - UnitAlat hanya diisi untuk alat dengan lacakUnit = true (ESP32, sensor mahal).
+//   Alat bulk (kabel jumper, resistor, LED) cukup memakai kolom stok.
+// - Invarian 0 <= stokTersedia <= stokTotal dijaga juga oleh CHECK constraint
+//   (migrasi SQL terpisah, lihat docs/ERD.md).
+model Alat {
+  id           String  @id @default(cuid())
+  nama         String
+  deskripsi    String?
+  kategoriId   String
+  stokTotal    Int     @default(0)
+  stokTersedia Int     @default(0)
+  lacakUnit    Boolean @default(false)
+  lokasi       String? // rak / laci (Lab Shelf Map)
+
+  // Kolom untuk fitur anggota lain, dimasukkan sejak awal supaya tidak perlu migrasi ulang
+  voltage          Float? // B: Compatibility Guard (3.3 / 5 / 12)
+  hargaGanti       Int? // D: Hardware Health (rupiah)
+  bolehAutoApprove Boolean @default(false) // D: Auto-Approve komponen murah
+
+  // Pinout, Datasheet & Starter Code Hub
+  pinoutUrl             String?
+  datasheetUrl          String?
+  starterCodeArduino    String? 
+  starterCodePlatformio String? 
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  kategori         Kategori           @relation(fields: [kategoriId], references: [id], onDelete: Restrict)
+  units            UnitAlat[]
+  kitItems         KitItem[]
+  detailPeminjaman DetailPeminjaman[]
+
+  @@index([kategoriId])
+  @@index([nama])
+}
+
+// Unit fisik individual (ESP32-01, ESP32-02, ...)
+model UnitAlat {
+  id                 String     @id @default(cuid())
+  kode               String     @unique
+  alatId             String
+  status             StatusUnit @default(READY)
+  catatanKondisi     String?
+  peminjamTerakhirId String?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  alat             Alat  @relation(fields: [alatId], references: [id], onDelete: Cascade)
+  peminjamTerakhir User? @relation(fields: [peminjamTerakhirId], references: [id], onDelete: SetNull)
+
+  @@index([alatId, status])
+}
+
+// Smart Kit (bundling)
+model Kit {
+  id        String   @id @default(cuid())
+  nama      String   @unique
+  deskripsi String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items KitItem[]
+}
+
+// Tabel penghubung MANY-TO-MANY: Kit <-> Alat
+model KitItem {
+  kitId  String
+  alatId String
+  jumlah Int    @default(1)
+
+  kit  Kit  @relation(fields: [kitId], references: [id], onDelete: Cascade)
+  alat Alat @relation(fields: [alatId], references: [id], onDelete: Restrict)
+
+  @@id([kitId, alatId])
+  @@index([alatId])
+}
+
+// ---------------------------------------------------------------------
+// PEMINJAMAN (relasi induk-detail)
+// ---------------------------------------------------------------------
+
+// INDUK
+model Peminjaman {
+  id               String           @id @default(cuid())
+  kodeVerifikasi   String           @unique @default(uuid()) // untuk halaman /verify/[kode]
+  userId           String
+  status           StatusPeminjaman @default(DIAJUKAN)
+  tanggalPinjam    DateTime
+  tanggalKembali   DateTime
+  keperluan        String?
+  alasanTolak      String?
+  diprosesOlehId   String? // admin yang menyetujui / menolak
+  diprosesPada     DateTime?
+  dikembalikanPada DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  user         User               @relation("Pemohon", fields: [userId], references: [id], onDelete: Restrict)
+  diprosesOleh User?              @relation("Pemroses", fields: [diprosesOlehId], references: [id], onDelete: SetNull)
+  detail       DetailPeminjaman[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([tanggalPinjam, tanggalKembali]) // cek jadwal bentrok
+}
+
+// DETAIL
+model DetailPeminjaman {
+  id           String @id @default(cuid())
+  peminjamanId String
+  alatId       String
+  jumlah       Int
+
+  peminjaman Peminjaman @relation(fields: [peminjamanId], references: [id], onDelete: Cascade)
+  alat       Alat       @relation(fields: [alatId], references: [id], onDelete: Restrict)
+
+  @@unique([peminjamanId, alatId]) // mencegah item duplikat dalam satu pengajuan
+  @@index([alatId])
+}
+
+// ---------------------------------------------------------------------
+// AUDIT TRAIL (ditulis lewat logAudit() di dalam transaksi masing-masing modul)
+// ---------------------------------------------------------------------
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  aksi        String // contoh: PEMINJAMAN_DISETUJUI, STOK_DIUBAH
+  entitas     String // contoh: Peminjaman, Alat, UnitAlat
+  entitasId   String
+  dataSebelum Json?
+  dataSesudah Json?
+  alasan      String?
+  createdAt   DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entitas, entitasId])
+  @@index([userId])
+  @@index([createdAt])
+}
