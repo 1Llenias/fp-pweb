@@ -1,233 +1,94 @@
-# Usulan Schema & Model Stok (Modul C → untuk A)
+# Schema & Model Stok — Catatan Modul C
 
-Status: **usulan, belum masuk `schema.prisma`** · Pemilik: Anggota C · Untuk: Anggota A (pemilik skema)
+Status: **sudah di-merge ke `main`** (`feature/prisma-schema` + `feature/seed-data`) · Pemilik catatan: Anggota C
 
-Dokumen ini berisi keputusan desain yang dibutuhkan sebelum migrasi pertama, plus blok Prisma siap tempel. A tetap yang merge; C hanya mengusulkan karena C pemilik logika transaksi.
+Dokumen ini bukan lagi usulan. Isinya: apa yang sudah sesuai, apa yang masih perlu ditambah, dan pseudocode transaksi memakai service stok milik A.
 
----
+## 1. Keputusan stok (final, sesuai usulan C)
 
-## 1. Keputusan: model stok
+Model hibrida:
 
-Ada dua pilihan:
+- `Alat.stokTotal` / `Alat.stokTersedia` adalah **sumber kebenaran transaksi** untuk semua alat.
+- `UnitAlat` hanya dipakai alat dengan `Alat.lacakUnit = true`.
+- Invarian `0 <= stokTersedia <= stokTotal` dijaga CHECK constraint di migrasi dan oleh `stok.service.ts`.
+- `stokTersedia` adalah kolom denormalisasi yang disengaja; jangan "dinormalisasi" menjadi hasil `COUNT(UnitAlat)`.
 
-| Opsi | Konsekuensi |
+Semua perubahan stok lewat satu pintu `stok.service.ts` (`kurangiStok`, `tambahStok`, `getStokTersedia`, `sinkronkanStokDariUnit`), semuanya menerima `tx`.
+
+## 2. Yang sudah tersedia di schema
+
+| Kebutuhan C | Status |
 | --- | --- |
-| A. Stok agregat di `Alat` (`totalStock`, `availableStock`) | Transaksi cepat, rollback jelas, cukup untuk P0. Tidak bisa melacak unit mana yang dipinjam. |
-| B. Stok per unit di `UnitAlat` (satu baris = satu alat fisik) | Bisa melacak `ESP32-01` vs `ESP32-02`, mendukung kondisi fisik (P1 A). Transaksi harus memilih unit, lebih rumit. |
+| `enum StatusPeminjaman` (4 nilai) | ✓ |
+| `Peminjaman` (induk) | ✓ |
+| `DetailPeminjaman` + `@@unique([peminjamanId, alatId])` | ✓ |
+| `AuditLog` | ✓ |
+| Dua relasi `User` (`Pemohon`/`Pemroses`) | ✓ |
+| Index `status`, `userId`, `tanggalPinjam/tanggalKembali` | ✓ |
+| Seed admin/user/alat/peminjaman | ✓ |
+| `stok.service.ts` | ✗ belum di-merge |
+| Kolom `kode` ramah-baca | ✗ (hanya `kodeVerifikasi` UUID) |
+| `logAudit()` helper | ✗ tugas D |
 
-**Keputusan C: pakai Opsi A untuk P0, dan jangan mengandalkan `UnitAlat` sebagai sumber kebenaran stok.**
+## 3. Field final yang dipakai C
 
-Alasan:
+| Konsep | Field |
+| --- | --- |
+| Tanggal rencana kembali | `Peminjaman.tanggalKembali` |
+| Alasan penolakan | `Peminjaman.alasanTolak` |
+| Catatan pemohon | `Peminjaman.keperluan` |
+| Admin pemroses | `Peminjaman.diprosesOlehId`, `diprosesPada` |
+| Tanggal aktual kembali | `Peminjaman.dikembalikanPada` |
+| Stok | `Alat.stokTotal`, `Alat.stokTersedia`, `Alat.lacakUnit` |
+| Audit | `AuditLog.userId`, `aksi`, `entitas`, `entitasId`, `dataSebelum`, `dataSesudah`, `alasan` |
 
-1. Brief C menuntut "kurangi stok seluruh item" di dalam transaksi. Dengan stok agregat, operasinya satu `UPDATE ... WHERE availableStock >= jumlah` per item — atomik dan mudah di-rollback.
-2. `UnitAlat` (P1 A) tetap boleh ada, tetapi diperlakukan sebagai **detail opsional** dengan invarian: `availableStock = COUNT(UnitAlat WHERE status = 'READY')`. Kalau A mengaktifkan unit tracking, penyesuaian stok harus lewat service yang sama, bukan dua jalur berbeda.
-3. Kalau P0 memakai per-unit, kita butuh alokasi unit + penanganan unit rusak saat pengembalian, dan itu berisiko tidak selesai sebelum checkpoint hari 7.
+## 4. Pseudocode transaksi (memakai service A)
 
-**Konsekuensi yang harus disepakati:** `availableStock` adalah kolom denormalisasi (cache) dari `totalStock` dikurangi yang dipinjam. Ini disengaja demi atomisitas; jangan dihapus dengan alasan normalisasi.
-
-## 2. Blok Prisma yang diusulkan
-
-### 2.1 Enum status
-
-```prisma
-enum StatusPeminjaman {
-  DIAJUKAN
-  DISETUJUI
-  DIKEMBALIKAN
-  DITOLAK
-  DIBATALKAN
-}
-```
-
-> **Catatan SQLite:** schema saat ini masih `provider = "sqlite"` untuk development cepat, dan SQLite tidak mendukung `enum`. Untuk dev lokal, ganti tipe kolom menjadi `String @default("DIAJUKAN")` dengan komentar nilai yang valid (pola yang sama dengan `User.role`). **Saat demo di NeonDB/PostgreSQL, enum di atas wajib dipakai** karena brief meminta enum status.
-
-### 2.2 `Alat` (milik A — hanya field yang dibutuhkan C)
-
-```prisma
-model Alat {
-  id             String   @id @default(cuid())
-  kode           String   @unique          // contoh: ESP32-01
-  nama           String
-  kategoriId     String
-  totalStock     Int      @default(0)      // jumlah unit yang dimiliki lab
-  availableStock Int      @default(0)      // unit yang bisa dipinjam
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-
-  kategori Kategori           @relation(fields: [kategoriId], references: [id])
-  details  DetailPeminjaman[]
-
-  @@index([kategoriId])
-}
-```
-
-Field P1 A (`kondisi`, `voltage`, `pinout`, dll.) tidak perlu ditulis di sini; C hanya butuh `availableStock`.
-
-### 2.3 `Peminjaman` (induk)
-
-```prisma
-model Peminjaman {
-  id                    String           @id @default(cuid())
-  kode                  String           @unique          // PJM-20261210-0001, dibuat service
-  userId                String
-  status                StatusPeminjaman @default(DIAJUKAN)
-  tanggalPinjam         DateTime
-  tanggalKembaliRencana DateTime
-  tanggalDikembalikan   DateTime?
-  catatan               String?
-  alasanPenolakan       String?
-  diprosesById          String?                          // admin yang approve/reject
-  diprosesAt            DateTime?
-  createdAt             DateTime         @default(now())
-  updatedAt             DateTime         @updatedAt
-
-  user       User               @relation("PeminjamanPemilik", fields: [userId], references: [id])
-  diprosesBy User?              @relation("PeminjamanAdmin", fields: [diprosesById], references: [id])
-  details    DetailPeminjaman[]
-  auditLogs  AuditLog[]
-
-  @@index([status, createdAt])
-  @@index([userId, createdAt])
-  @@index([tanggalKembaliRencana])
-}
-```
-
-### 2.4 `DetailPeminjaman` (relasi induk–detail)
-
-```prisma
-model DetailPeminjaman {
-  id           String   @id @default(cuid())
-  peminjamanId String
-  alatId       String
-  jumlah       Int
-  stokSaatAjuan Int?                       // snapshot availableStock saat submit
-  createdAt    DateTime @default(now())
-
-  peminjaman Peminjaman @relation(fields: [peminjamanId], references: [id], onDelete: Cascade)
-  alat       Alat       @relation(fields: [alatId], references: [id])
-
-  @@unique([peminjamanId, alatId])         // mencegah item duplikat dalam satu pengajuan
-  @@index([alatId])
-}
-```
-
-`@@unique([peminjamanId, alatId])` adalah penegakan aturan "item tidak boleh duplikat" milik B di level database, bukan hanya validasi aplikasi.
-
-### 2.5 `AuditLog` (dipakai C dan semua modul)
-
-```prisma
-model AuditLog {
-  id        String   @id @default(cuid())
-  actorId   String?                        // null = sistem (cron/otomasi)
-  actorRole String                         // "ADMIN" | "USER" | "SYSTEM"
-  action    String                         // APPROVE_PEMINJAMAN, REJECT_PEMINJAMAN, RETURN_PEMINJAMAN, ...
-  entity    String                         // "Peminjaman"
-  entityId  String
-  detail    String?                        // JSON ter-serialisasi (SQLite belum ramah Json)
-  createdAt DateTime @default(now())
-
-  actor User? @relation(fields: [actorId], references: [id])
-
-  @@index([entity, entityId, createdAt])
-  @@index([actorId, createdAt])
-  @@index([action, createdAt])
-}
-```
-
-Keputusan: `detail` bertipe `String` (JSON di-serialize) supaya aman di SQLite **dan** PostgreSQL. Kalau tim memutuskan langsung Postgres, boleh diganti `Json?`.
-
-### 2.6 Tambahan pada `User`
-
-Karena ada dua relasi dari `Peminjaman` ke `User`, `User` harus punya dua field relasi:
-
-```prisma
-model User {
-  // ... field yang sudah ada
-  peminjaman       Peminjaman[] @relation("PeminjamanPemilik")
-  peminjamanDiproses Peminjaman[] @relation("PeminjamanAdmin")
-  auditLogs        AuditLog[]
-}
-```
-
-Relasi `User` ↔ `Peminjaman` juga membuat syarat brief "relasi antar tabel" makin kuat.
-
-## 3. Pseudocode transaksi (acuan implementasi endpoint C)
-
-Persetujuan — urutan ini yang benar, jangan diubah:
+Persetujuan:
 
 ```ts
-// POST /api/peminjaman/:id/approve  (ADMIN)
 await prisma.$transaction(async (tx) => {
-  // 1. Claim status: mencegah approve ganda (klik dua kali / dua admin)
+  // 1. Claim status: cegah approve ganda
   const claimed = await tx.peminjaman.updateMany({
     where: { id, status: 'DIAJUKAN' },
-    data: { status: 'DISETUJUI', diprosesById: actor.userId, diprosesAt: new Date() },
+    data: { status: 'DISETUJUI', diprosesOlehId: actor.userId, diprosesPada: new Date() },
   });
   if (claimed.count !== 1) {
     throw new AppError(409, 'INVALID_STATUS_TRANSITION', 'Pengajuan sudah diproses');
   }
 
-  // 2. Kurangi stok dengan guard, bukan baca-lalu-tulis
-  const details = await tx.detailPeminjaman.findMany({ where: { peminjamanId: id } });
-  for (const detail of details) {
-    const result = await tx.alat.updateMany({
-      where: { id: detail.alatId, availableStock: { gte: detail.jumlah } },
-      data: { availableStock: { decrement: detail.jumlah } },
-    });
-    if (result.count !== 1) {
-      const alat = await tx.alat.findUnique({ where: { id: detail.alatId } });
-      throw new AppError(409, 'INSUFFICIENT_STOCK', `Stok ${alat?.nama ?? 'alat'} tidak cukup`, {
-        alatId: detail.alatId,
-        diminta: detail.jumlah,
-        tersedia: alat?.availableStock ?? 0,
-      });
-    }
+  // 2. Kurangi stok lewat satu pintu, urut alatId agar tidak deadlock
+  const detail = await tx.detailPeminjaman.findMany({
+    where: { peminjamanId: id },
+    orderBy: { alatId: 'asc' },
+  });
+  for (const row of detail) {
+    await kurangiStok(tx, row.alatId, row.jumlah); // 409 INSUFFICIENT_STOCK
   }
 
-  // 3. Audit log di transaksi yang sama
+  // 3. Audit di transaksi yang sama
   await logAudit(tx, {
-    actorId: actor.userId,
-    actorRole: actor.role,
-    action: 'APPROVE_PEMINJAMAN',
-    entity: 'Peminjaman',
-    entityId: id,
-    detail: { items: details.map((d) => ({ alatId: d.alatId, jumlah: d.jumlah })) },
+    userId: actor.userId,
+    aksi: 'PEMINJAMAN_DISETUJUI',
+    entitas: 'Peminjaman',
+    entitasId: id,
+    dataSesudah: { status: 'DISETUJUI', items: detail.map((d) => ({ alatId: d.alatId, jumlah: d.jumlah })) },
   });
 });
 ```
 
-Pengembalian:
+Pengembalian: `claim` `DISETUJUI` → `tambahStok(tx, alatId, jumlah)` → `dikembalikanPada` → `logAudit` (`PEMINJAMAN_DIKEMBALIKAN`).
 
-```ts
-await prisma.$transaction(async (tx) => {
-  const claimed = await tx.peminjaman.updateMany({
-    where: { id, status: 'DISETUJUI' },
-    data: { status: 'DIKEMBALIKAN', tanggalDikembalikan: new Date() },
-  });
-  if (claimed.count !== 1) throw new AppError(409, 'INVALID_STATUS_TRANSITION', '...');
+Penolakan: `claim` `DIAJUKAN` → `alasanTolak` → `logAudit` (`PEMINJAMAN_DITOLAK`), tanpa menyentuh stok.
 
-  const details = await tx.detailPeminjaman.findMany({ where: { peminjamanId: id } });
-  for (const detail of details) {
-    await tx.alat.update({
-      where: { id: detail.alatId },
-      data: { availableStock: { increment: detail.jumlah } },
-    });
-  }
+## 5. Catatan lingkungan
 
-  await logAudit(tx, { /* RETURN_PEMINJAMAN */ });
-});
-```
+- `datasource` sekarang **postgresql**, bukan SQLite. Dev lokal butuh `DATABASE_URL` Neon; `DIRECT_URL` belum ada di schema padahal dibutuhkan untuk `prisma migrate`.
+- Komentar di atas `model User` masih menyebut SQLite dan enum `role` — sudah tidak relevan, minta A merapikan agar tidak menyesatkan saat demo.
 
-Penolakan: hanya *claim* status → `DITOLAK` + simpan `alasanPenolakan` + `logAudit`. Tidak menyentuh stok.
+## 6. Permintaan ke A
 
-> `logAudit` belum ada (tugas D). Sepakati signature `logAudit(tx, payload)` sekarang, supaya C bisa menulis transaksi dan D tinggal mengisi helper-nya.
-
-## 4. Yang diminta dari A
-
-1. Setujui/tolak keputusan stok di bagian 1 (satu kalimat balasan cukup).
-2. Tambahkan `StatusPeminjaman`, `Peminjaman`, `DetailPeminjaman`, `AuditLog`, `Alat` minimal, plus dua relasi baru di `User`.
-3. Jalankan `npm run db:generate` + migrasi, dan pastikan `npm run typecheck --workspace=server` lulus (saat ini gagal karena Prisma Client belum di-generate dengan model baru).
-4. Seed minimal: 1 kategori, 3 alat dengan `availableStock > 0`, 1 akun `ADMIN` dan 1 `USER`, 3 pengajuan contoh (`DIAJUKAN`, `DISETUJUI`, `DIKEMBALIKAN`).
-5. Putuskan SQLite vs PostgreSQL sekarang. Kalau tetap SQLite untuk dev, pakai `String` + komentar; enum disiapkan untuk migrasi demo.
-
-Setelah poin 1–4 beres, endpoint C bisa langsung ditulis tanpa menunggu modul lain.
+1. Merge `stok.service.ts` (guard `jumlah > 0`, `tambahStok` menolak overflow dengan kode error eksplisit).
+2. Tambah `Peminjaman.kode String @unique` untuk kode tampilan.
+3. Rapikan komentar provider/enum di `schema.prisma`.
+4. Pastikan seed idempoten (aman dijalankan dua kali) dan `stokTersedia` konsisten dengan `Peminjaman` seed berstatus `DISETUJUI`.

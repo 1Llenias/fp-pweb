@@ -37,9 +37,9 @@ Query:
 | Param | Tipe | Default | Aturan |
 | --- | --- | --- | --- |
 | `search` | string | – | Cocokkan ke `kode`, nama peminjam, atau email peminjam (case-insensitive) |
-| `status` | enum | semua | `DIAJUKAN` \| `DISETUJUI` \| `DIKEMBALIKAN` \| `DITOLAK` \| `DIBATALKAN` |
-| `late` | `true` | – | Hanya `DISETUJUI` yang lewat `tanggalKembaliRencana` |
-| `sortBy` | enum | `createdAt` | Whitelist: `createdAt` \| `tanggalPinjam` \| `tanggalKembaliRencana` \| `peminjamNama` |
+| `status` | enum | semua | `DIAJUKAN` \| `DISETUJUI` \| `DIKEMBALIKAN` \| `DITOLAK` |
+| `late` | `true` | - | Hanya `DISETUJUI` yang lewat `tanggalKembali` |
+| `sortBy` | enum | `createdAt` | Whitelist: `createdAt` \| `tanggalPinjam` \| `tanggalKembali` \| `peminjamNama` |
 | `sortOrder` | enum | `desc` | `asc` \| `desc` |
 | `page` | int | 1 | ≥ 1 |
 | `limit` | int | 10 | 1–50 |
@@ -60,7 +60,7 @@ Contoh respons:
         "peminjamEmail": "rani@lab.test",
         "status": "DIAJUKAN",
         "tanggalPinjam": "2026-12-11T00:00:00.000Z",
-        "tanggalKembaliRencana": "2026-12-14T00:00:00.000Z",
+        "tanggalKembali": "2026-12-14T00:00:00.000Z",
         "jumlahItem": 2,
         "totalUnit": 3,
         "isLate": false,
@@ -88,10 +88,10 @@ Akses: `ADMIN` boleh semua; `USER` hanya miliknya (selain itu `403 FORBIDDEN`).
     "peminjamEmail": "rani@lab.test",
     "status": "DIAJUKAN",
     "tanggalPinjam": "2026-12-11T00:00:00.000Z",
-    "tanggalKembaliRencana": "2026-12-14T00:00:00.000Z",
-    "tanggalDikembalikan": null,
-    "catatan": "Untuk praktikum IoT",
-    "alasanPenolakan": null,
+    "tanggalKembali": "2026-12-14T00:00:00.000Z",
+    "dikembalikanPada": null,
+    "keperluan": "Untuk praktikum IoT",
+    "alasanTolak": null,
     "diprosesOleh": null,
     "isLate": false,
     "items": [
@@ -112,6 +112,8 @@ Akses: `ADMIN` boleh semua; `USER` hanya miliknya (selain itu `403 FORBIDDEN`).
 ```
 
 `stokTersedia` adalah stok **saat ini**, dipakai UI untuk menonaktifkan tombol Setujui bila sudah tidak cukup.
+
+`kode` adalah field tampilan, bukan kolom di schema saat ini (`Peminjaman` hanya punya `kodeVerifikasi` UUID). Backend boleh menurunkannya saat mapping (mis. `PJM-<yyyymmdd>-<4 karakter id>`) atau A menambah kolom `kode String @unique`. `search` harus mencocokkan field `kode` hasil turunan ini.
 
 ## 4. Aksi transisi status
 
@@ -140,7 +142,7 @@ Body: kosong (`{}` atau tanpa body).
 { "alasan": "Alat dipakai untuk praktikum lain pada tanggal tersebut" }
 ```
 
-- `200` → `status: "DITOLAK"`, `alasanPenolakan` terisi.
+- `200` → `status: "DITOLAK"`, `alasanTolak` terisi.
 - `400 REJECTION_REASON_REQUIRED` → `alasan` kosong atau < 5 karakter.
 - `409 INVALID_STATUS_TRANSITION`.
 
@@ -148,15 +150,8 @@ Body: kosong (`{}` atau tanpa body).
 
 Body: kosong.
 
-- `200` → `status: "DIKEMBALIKAN"`, `tanggalDikembalikan` terisi, stok naik.
+- `200` → `status: "DIKEMBALIKAN"`, `dikembalikanPada` terisi, stok naik.
 - `409 INVALID_STATUS_TRANSITION` → bukan `DISETUJUI`.
-
-### 4.4 `POST /api/peminjaman/:id/cancel` (USER, opsional)
-
-Body: kosong. Hanya pemilik dan hanya saat `DIAJUKAN`.
-- `200` → `status: "DIBATALKAN"`.
-- `403 FORBIDDEN` → bukan pemilik.
-- `409 INVALID_STATUS_TRANSITION`.
 
 ## 5. Endpoint pendukung (milik pihak lain, tetapi dibutuhkan C)
 

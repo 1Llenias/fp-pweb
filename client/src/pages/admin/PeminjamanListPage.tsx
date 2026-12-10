@@ -243,7 +243,7 @@ export function PeminjamanListPage() {
                 </thead>
                 <tbody>
                   {data.items.map((row) => {
-                    const display = getDisplayStatus(row.status, row.tanggalKembaliRencana);
+                    const display = getDisplayStatus(row.status, row.tanggalKembali);
                     return (
                       <tr
                         key={row.id}
@@ -273,7 +273,7 @@ export function PeminjamanListPage() {
                         </td>
                         <td className="px-4 py-3 text-slate-300">{formatDate(row.tanggalPinjam)}</td>
                         <td className="px-4 py-3 text-slate-300">
-                          {formatDate(row.tanggalKembaliRencana)}
+                          {formatDate(row.tanggalKembali)}
                         </td>
                         <td className="px-4 py-3 text-slate-300">
                           {row.jumlahItem} jenis · {row.totalUnit} unit

@@ -1,11 +1,7 @@
 import type { PaginationMeta, StatusTone } from '@/types/common.types';
 
-export type PeminjamanStatus =
-  | 'DIAJUKAN'
-  | 'DISETUJUI'
-  | 'DIKEMBALIKAN'
-  | 'DITOLAK'
-  | 'DIBATALKAN';
+/** Harus identik dengan enum StatusPeminjaman di server/prisma/schema.prisma */
+export type PeminjamanStatus = 'DIAJUKAN' | 'DISETUJUI' | 'DIKEMBALIKAN' | 'DITOLAK';
 
 export type PeminjamanAction = 'approve' | 'reject' | 'return';
 
@@ -28,22 +24,23 @@ export interface PeminjamanRiwayat {
 
 export interface PeminjamanListItem {
   id: string;
+  /** Kode tampilan manusiawi, diturunkan dari `kodeVerifikasi` bila kolom `kode` belum ada. */
   kode: string;
   peminjamNama: string;
   peminjamEmail: string;
   status: PeminjamanStatus;
   tanggalPinjam: string;
-  tanggalKembaliRencana: string;
+  tanggalKembali: string;
   jumlahItem: number;
   totalUnit: number;
   createdAt: string;
 }
 
 export interface PeminjamanDetail extends PeminjamanListItem {
-  catatan?: string;
-  alasanPenolakan?: string;
+  keperluan?: string;
+  alasanTolak?: string;
   diprosesOleh?: string;
-  tanggalDikembalikan?: string;
+  dikembalikanPada?: string;
   items: PeminjamanItem[];
   riwayat: PeminjamanRiwayat[];
 }

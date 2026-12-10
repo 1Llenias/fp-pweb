@@ -115,7 +115,7 @@ _(Tambahkan screenshot halaman daftar, detail, formulir, dan dashboard monitorin
 ## 8. Dokumentasi Teknis Modul
 
 - [`docs/state-machine.md`](docs/state-machine.md) — status, matriks transisi, dan tabel tindakan yang diizinkan per status (modul C).
-- [`docs/schema-proposal-c.md`](docs/schema-proposal-c.md) — usulan model stok dan blok Prisma untuk `Peminjaman`, `DetailPeminjaman`, `AuditLog` (modul C → A).
+- [`docs/schema-proposal-c.md`](docs/schema-proposal-c.md) — catatan schema ter-merge dan pseudocode transaksi modul C.
 - [`docs/api-contract-peminjaman.md`](docs/api-contract-peminjaman.md) — endpoint, query param, format respons, dan kode error modul peminjaman (modul C → A).
 - [`docs/test-plan.md`](docs/test-plan.md) — skenario uji positive/negative dan format bukti.
 

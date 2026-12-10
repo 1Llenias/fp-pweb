@@ -11,7 +11,6 @@ export const PEMINJAMAN_STATUS_LABEL: Record<PeminjamanStatus, string> = {
   DISETUJUI: 'Disetujui',
   DIKEMBALIKAN: 'Dikembalikan',
   DITOLAK: 'Ditolak',
-  DIBATALKAN: 'Dibatalkan',
 };
 
 export const PEMINJAMAN_STATUS_TONE: Record<PeminjamanStatus, StatusTone> = {
@@ -19,7 +18,6 @@ export const PEMINJAMAN_STATUS_TONE: Record<PeminjamanStatus, StatusTone> = {
   DISETUJUI: 'success',
   DIKEMBALIKAN: 'neutral',
   DITOLAK: 'danger',
-  DIBATALKAN: 'neutral',
 };
 
 export const PEMINJAMAN_STATUS_OPTIONS: Array<{ value: PeminjamanStatus; label: string }> = (
@@ -58,9 +56,9 @@ export function getAllowedActions(status: PeminjamanStatus): PeminjamanAction[] 
  */
 export function getDisplayStatus(
   status: PeminjamanStatus,
-  tanggalKembaliRencana: string,
+  tanggalKembali: string,
 ): PeminjamanDisplayStatus {
-  if (status === 'DISETUJUI' && isPastDate(tanggalKembaliRencana)) {
+  if (status === 'DISETUJUI' && isPastDate(tanggalKembali)) {
     return { label: 'Terlambat', tone: 'danger' };
   }
   return { label: PEMINJAMAN_STATUS_LABEL[status], tone: PEMINJAMAN_STATUS_TONE[status] };

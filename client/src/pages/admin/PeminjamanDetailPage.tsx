@@ -169,7 +169,7 @@ export function PeminjamanDetailPage() {
     );
   }
 
-  const display = getDisplayStatus(data.status, data.tanggalKembaliRencana);
+  const display = getDisplayStatus(data.status, data.tanggalKembali);
   const allowedActions = getAllowedActions(data.status);
   const kurangStok = data.items.filter((row) => row.jumlah > row.stokTersedia);
   const alasanValid = alasan.trim().length >= 5;
@@ -207,14 +207,14 @@ export function PeminjamanDetailPage() {
             <p className="text-xs text-slate-400">{data.peminjamEmail}</p>
           </Info>
           <Info label="Tanggal pinjam">{formatDate(data.tanggalPinjam)}</Info>
-          <Info label="Rencana kembali">{formatDate(data.tanggalKembaliRencana)}</Info>
+          <Info label="Rencana kembali">{formatDate(data.tanggalKembali)}</Info>
           <Info label="Diproses oleh">{data.diprosesOleh ?? '—'}</Info>
-          <Info label="Tanggal dikembalikan">{formatDate(data.tanggalDikembalikan)}</Info>
-          <Info label="Catatan">{data.catatan ?? '—'}</Info>
-          {data.alasanPenolakan && (
+          <Info label="Tanggal dikembalikan">{formatDate(data.dikembalikanPada)}</Info>
+          <Info label="Catatan">{data.keperluan ?? '—'}</Info>
+          {data.alasanTolak && (
             <div className="sm:col-span-2 lg:col-span-3">
               <Info label="Alasan penolakan">
-                <span className="text-rose-300">{data.alasanPenolakan}</span>
+                <span className="text-rose-300">{data.alasanTolak}</span>
               </Info>
             </div>
           )}

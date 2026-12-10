@@ -70,8 +70,8 @@ interface MockSeed {
   pinjamDaysFromNow: number;
   kembaliDaysFromNow: number;
   items: PeminjamanItem[];
-  catatan?: string;
-  alasanPenolakan?: string;
+  keperluan?: string;
+  alasanTolak?: string;
   diprosesOleh?: string;
   dikembalikanDaysFromNow?: number;
 }
@@ -86,7 +86,7 @@ const SEEDS: MockSeed[] = [
     createdAtHoursAgo: 5,
     pinjamDaysFromNow: 1,
     kembaliDaysFromNow: 4,
-    catatan: 'Untuk praktikum IoT modul 3.',
+    keperluan: 'Untuk praktikum IoT modul 3.',
     items: [item(ALAT.esp32, 2, 6), item(ALAT.sensor, 1, 10)],
   },
   {
@@ -109,7 +109,7 @@ const SEEDS: MockSeed[] = [
     createdAtHoursAgo: 19,
     pinjamDaysFromNow: 1,
     kembaliDaysFromNow: 3,
-    catatan: 'Butuh 5 unit untuk kelas, mohon dicek stoknya.',
+    keperluan: 'Butuh 5 unit untuk kelas, mohon dicek stoknya.',
     items: [item(ALAT.solder, 5, 2)],
   },
   {
@@ -159,7 +159,7 @@ const SEEDS: MockSeed[] = [
     pinjamDaysFromNow: 1,
     kembaliDaysFromNow: 3,
     diprosesOleh: ACTOR,
-    alasanPenolakan: 'Alat sedang dipakai untuk praktikum kelas lain pada tanggal tersebut.',
+    alasanTolak: 'Alat sedang dipakai untuk praktikum kelas lain pada tanggal tersebut.',
     items: [item(ALAT.solder, 1, 2)],
   },
   {
@@ -180,10 +180,12 @@ const SEEDS: MockSeed[] = [
     kode: 'PJM-20261207-0006',
     peminjamNama: 'Putri Anggraini',
     peminjamEmail: 'putri@lab.test',
-    status: 'DIBATALKAN',
+    status: 'DITOLAK',
     createdAtHoursAgo: 91,
     pinjamDaysFromNow: 2,
     kembaliDaysFromNow: 5,
+    diprosesOleh: ACTOR,
+    alasanTolak: 'Alat sudah dialokasikan untuk asisten laboratorium pada tanggal tersebut.',
     items: [item(ALAT.esp32, 1, 6)],
   },
   {
@@ -219,7 +221,7 @@ const SEEDS: MockSeed[] = [
     pinjamDaysFromNow: 2,
     kembaliDaysFromNow: 4,
     diprosesOleh: ACTOR,
-    alasanPenolakan: 'Pengajuan melewati batas maksimal 3 item per mahasiswa.',
+    alasanTolak: 'Pengajuan melewati batas maksimal 3 item per mahasiswa.',
     items: [item(ALAT.breadboard, 2, 8)],
   },
   {
@@ -262,17 +264,12 @@ function buildRiwayat(seed: MockSeed, createdAt: string): PeminjamanRiwayat[] {
 
   if (seed.status === 'DIAJUKAN') return entries;
 
-  if (seed.status === 'DIBATALKAN') {
-    entries.push({ id: `${seed.id}-r2`, at: diproses, oleh: seed.peminjamNama, aksi: 'DIBATALKAN' });
-    return entries;
-  }
-
   entries.push({
     id: `${seed.id}-r2`,
     at: diproses,
     oleh: seed.diprosesOleh ?? ACTOR,
     aksi: seed.status === 'DITOLAK' ? 'DITOLAK' : 'DISETUJUI',
-    catatan: seed.alasanPenolakan,
+    catatan: seed.alasanTolak,
   });
 
   if (seed.status === 'DIKEMBALIKAN') {
@@ -298,14 +295,14 @@ function toDetail(seed: MockSeed): PeminjamanDetail {
     peminjamEmail: seed.peminjamEmail,
     status: seed.status,
     tanggalPinjam: daysFromNow(seed.pinjamDaysFromNow),
-    tanggalKembaliRencana: daysFromNow(seed.kembaliDaysFromNow),
+    tanggalKembali: daysFromNow(seed.kembaliDaysFromNow),
     createdAt,
     jumlahItem: seed.items.length,
     totalUnit: seed.items.reduce((total, row) => total + row.jumlah, 0),
-    catatan: seed.catatan,
-    alasanPenolakan: seed.alasanPenolakan,
+    keperluan: seed.keperluan,
+    alasanTolak: seed.alasanTolak,
     diprosesOleh: seed.diprosesOleh,
-    tanggalDikembalikan:
+    dikembalikanPada:
       seed.status === 'DIKEMBALIKAN' && seed.dikembalikanDaysFromNow !== undefined
         ? daysFromNow(seed.dikembalikanDaysFromNow)
         : undefined,
@@ -369,7 +366,7 @@ function transition(id: string, action: PeminjamanAction, alasan?: string): Prom
           'Alasan penolakan minimal 5 karakter',
         );
       }
-      record.alasanPenolakan = trimmed;
+      record.alasanTolak = trimmed;
       record.diprosesOleh = ACTOR;
     }
 
@@ -377,7 +374,7 @@ function transition(id: string, action: PeminjamanAction, alasan?: string): Prom
       record.items.forEach((row) => {
         row.stokTersedia += row.jumlah;
       });
-      record.tanggalDikembalikan = new Date().toISOString();
+      record.dikembalikanPada = new Date().toISOString();
     }
 
     record.status = PEMINJAMAN_TRANSITIONS[action].to;
@@ -440,7 +437,7 @@ export const peminjamanService = {
         peminjamEmail: row.peminjamEmail,
         status: row.status,
         tanggalPinjam: row.tanggalPinjam,
-        tanggalKembaliRencana: row.tanggalKembaliRencana,
+        tanggalKembali: row.tanggalKembali,
         jumlahItem: row.jumlahItem,
         totalUnit: row.totalUnit,
         createdAt: row.createdAt,

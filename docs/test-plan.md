@@ -14,7 +14,7 @@ Setiap skenario harus punya bukti yang bisa ditunjukkan saat demo. Format bukti 
 
 ## 1. Prasyarat
 
-- Seed berisi minimal 1 akun `ADMIN`, 1 akun `USER`, dan alat dengan `availableStock` yang diketahui pasti.
+- Seed berisi minimal 1 akun `ADMIN`, 1 akun `USER`, dan alat dengan `stokTersedia` yang diketahui pasti.
 - Dua browser/profil berbeda: satu login admin, satu login user.
 - Alat bantu: `curl`/Postman, Prisma Studio (`npm run db:studio`), dan tab Network browser.
 - Semua langkah dicatat dengan **waktu** dan **ID pengajuan** agar bukti bisa dicocokkan.
@@ -26,9 +26,9 @@ Setiap skenario harus punya bukti yang bisa ditunjukkan saat demo. Format bukti 
 | | |
 | --- | --- |
 | **Tujuan** | Membuktikan approve mengubah stok + status + audit log dalam satu transaksi |
-| **Prasyarat** | Pengajuan `PJM-...` berstatus `DIAJUKAN` dengan 2 item; `availableStock` awal dicatat |
+| **Prasyarat** | Pengajuan `PJM-...` berstatus `DIAJUKAN` dengan 2 item; `stokTersedia` awal dicatat |
 | **Langkah** | 1) Catat stok awal tiap alat. 2) Login admin. 3) `POST /api/peminjaman/:id/approve`. 4) Baca respons. 5) Cek DB + `AuditLog`. |
-| **Hasil yang diharapkan** | `200`; `status` = `DISETUJUI`; `availableStock` tiap alat turun tepat sebesar `jumlah`; `diprosesById` & `diprosesAt` terisi; muncul 1 baris `AuditLog` dengan `action = APPROVE_PEMINJAMAN`; pengajuan hilang dari filter `DIAJUKAN`. |
+| **Hasil yang diharapkan** | `200`; `status` = `DISETUJUI`; `stokTersedia` tiap alat turun tepat sebesar `jumlah`; `diprosesOlehId` & `diprosesPada` terisi; muncul 1 baris `AuditLog` dengan `aksi = PEMINJAMAN_DISETUJUI`; pengajuan hilang dari filter `DIAJUKAN`. |
 | **Negative yang dicek sekaligus** | Request yang sama tanpa token → `401`. Login sebagai `USER` → `403`. |
 
 ### T-C2 — Stok tidak cukup (rollback)
@@ -64,9 +64,9 @@ Setiap skenario harus punya bukti yang bisa ditunjukkan saat demo. Format bukti 
 | T-C10 | Token kedaluwarsa/rusak | Header `Bearer abc` | `401 INVALID_TOKEN`, UI redirect ke `/login` |
 | T-C11 | Filter + pagination konsisten | `?status=DIAJUKAN&page=2&limit=5` | `items.length <= 5`, `pagination.total` = jumlah seluruh data `DIAJUKAN` |
 | T-C12 | Sort tidak valid | `?sortBy=password` | Diabaikan, fallback `createdAt` (tidak error 500) |
-| T-C13 | Kembalikan setelah lewat tenggat | `tanggalKembaliRencana` di masa lalu, `return` | `200`, status `DIKEMBALIKAN`, `isLate` sebelumnya `true` |
+| T-C13 | Kembalikan setelah lewat tenggat | `tanggalKembali` di masa lalu, `return` | `200`, status `DIKEMBALIKAN`, `isLate` sebelumnya `true` |
 | T-C14 (B) | Item duplikat dalam satu pengajuan | Buat pengajuan dengan alat sama 2 baris | `400` atau digabung; DB menolak lewat `@@unique([peminjamanId, alatId])` |
-| T-C15 (B) | Jumlah melebihi stok saat submit | Buat pengajuan `jumlah > availableStock` | `400`/`409`, tidak tersimpan |
+| T-C15 (B) | Jumlah melebihi stok saat submit | Buat pengajuan `jumlah > stokTersedia` | `400`/`409`, tidak tersimpan |
 | T-C16 (D) | Dashboard sesuai data | Bandingkan angka dashboard dengan `count()` DB | Sama persis, bukan hanya halaman yang tampil |
 
 ## 4. Format bukti yang dikumpulkan
@@ -75,7 +75,7 @@ Untuk setiap skenario simpan di `docs/evidence/` (atau lampirkan di README):
 
 1. **Request**: method, URL lengkap, header auth (token disensor), body.
 2. **Respons**: status code + body JSON utuh (bukan hanya "berhasil").
-3. **Before/after DB**: screenshot Prisma Studio atau hasil query untuk `Alat.availableStock` dan `Peminjaman.status`.
+3. **Before/after DB**: screenshot Prisma Studio atau hasil query untuk `Alat.stokTersedia` dan `Peminjaman.status`.
 4. **AuditLog**: baris yang dihasilkan (id, action, actorRole, createdAt).
 5. **Screenshot UI** untuk alur yang sama (opsional tapi menambah nilai demo).
 
