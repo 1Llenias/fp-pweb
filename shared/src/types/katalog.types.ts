@@ -58,6 +58,7 @@ export interface AlatInput {
 export interface AlatListQuery extends ListQueryParams {
   kategoriId?: string;
   lacakUnit?: boolean;
+  tersedia?: boolean; // true = hanya alat dengan stok tersedia > 0
 }
 
 export interface UnitAlat {

@@ -42,4 +42,10 @@ export interface PeminjamanInput {
 
 export interface PeminjamanListQuery extends ListQueryParams {
   status?: StatusPeminjaman;
+  userId?: string; // hanya dipakai admin (GET /peminjaman)
+}
+
+// Body POST /peminjaman/:id/tolak
+export interface TolakPeminjamanInput {
+  alasanTolak: string;
 }
