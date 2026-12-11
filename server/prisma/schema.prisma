@@ -22,6 +22,22 @@ model User {
   updatedAt DateTime @updatedAt
 }
 
+model AuditLog {
+  id          String   @id @default(cuid())
+  userId      String
+  aksi        String
+  entitas     String
+  entitasId   String
+  dataSebelum String? // JSON string (SQLite tidak mendukung tipe Json)
+  dataSesudah String? // JSON string
+  alasan      String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([entitas, entitasId])
+  @@index([createdAt])
+}
+
 // TODO (Anggota A): Definisikan minimal 4 tabel sesuai topik proyek akhir:
 // 1. Master / Kategori (untuk dropdown & ringkasan dashboard)
 // 2. Entitas utama / Induk transaksi (dengan enum >= 4 status + percabangan keputusan)
