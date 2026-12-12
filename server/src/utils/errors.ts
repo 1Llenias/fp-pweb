@@ -7,4 +7,6 @@ export const ERR = {
   tidakAda: 'NOT_FOUND',
   konflik: 'CONFLICT',
   punyaRelasi: 'HAS_DEPENDENCIES',
+  stokKurang: 'INSUFFICIENT_STOCK',
+  transisiStatus: 'INVALID_STATUS_TRANSITION',
 } satisfies Record<string, ErrorCode>;

@@ -204,3 +204,53 @@ export async function cariKekuranganStok(
       tersedia: a.stokTersedia,
     }));
 }
+
+// Mengubah stokTotal dan stokTersedia SEKALIGUS dengan selisih (delta), dalam satu update atomik.
+// Dipakai Unit Tracking: menambah/menghapus unit (stokTotal berubah) dan mengubah status unit
+// (stokTersedia berubah). Hasil akhir harus memenuhi 0 <= stokTersedia <= stokTotal.
+export async function sesuaikanStok(
+  db: DbClient,
+  alatId: string,
+  deltaTotal: number,
+  deltaTersedia: number,
+): Promise<PerubahanStokTotal> {
+  if (!Number.isInteger(deltaTotal) || !Number.isInteger(deltaTersedia)) {
+    throw new AppError(400, ERR.validasi, 'Selisih stok harus berupa bilangan bulat');
+  }
+
+  const alat = await ambilAlat(db, alatId);
+  const totalBaru = alat.stokTotal + deltaTotal;
+  const tersediaBaru = alat.stokTersedia + deltaTersedia;
+
+  if (tersediaBaru < 0) {
+    throw new AppError(
+      409,
+      ERR.stokKurang,
+      `Stok ${alat.nama} tidak cukup untuk perubahan ini (tersedia ${alat.stokTersedia}). Periksa peminjaman yang sedang berjalan.`,
+      { alatId, nama: alat.nama, tersedia: alat.stokTersedia, perubahan: deltaTersedia },
+    );
+  }
+  if (totalBaru < 0 || tersediaBaru > totalBaru) {
+    throw new AppError(
+      409,
+      ERR.konflik,
+      `Perubahan stok ${alat.nama} tidak valid (total ${alat.stokTotal} -> ${totalBaru}, tersedia ${alat.stokTersedia} -> ${tersediaBaru})`,
+      { alatId, nama: alat.nama, total: totalBaru, tersedia: tersediaBaru },
+    );
+  }
+
+  // Syarat `where` memastikan nilainya belum diubah proses lain sejak dibaca.
+  const hasil = await db.alat.updateMany({
+    where: { id: alatId, stokTotal: alat.stokTotal, stokTersedia: alat.stokTersedia },
+    data: { stokTotal: totalBaru, stokTersedia: tersediaBaru },
+  });
+  if (hasil.count === 0) {
+    throw new AppError(409, ERR.konflik, `Stok ${alat.nama} baru saja diubah proses lain, silakan coba lagi`);
+  }
+
+  return {
+    alatId,
+    stokTotal: { sebelum: alat.stokTotal, sesudah: totalBaru },
+    stokTersedia: { sebelum: alat.stokTersedia, sesudah: tersediaBaru },
+  };
+}
