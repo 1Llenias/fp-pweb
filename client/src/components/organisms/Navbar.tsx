@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn';
 const NAV_ITEMS: Array<{ to: string; label: string }> = [
   // --- A: Katalog ---
   { to: '/kategori', label: 'Kategori' },
+  { to: '/alat', label: 'Alat' },
   // --- B: Pengajuan ---
   // --- C: Operasional Admin ---
   // --- D: Dashboard & Audit ---
