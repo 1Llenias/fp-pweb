@@ -246,6 +246,18 @@ Aturan persetujuan (C):
 |---|---|---|---|
 | GET | `/audit-log` | ADMIN | List. `search`, `entitas`, `aksi`, `page`, `limit` |
 | GET | `/dashboard/ringkasan` | ADMIN | Jumlah per status dan per kategori, dihitung dari seluruh data (agregat DB) |
+| GET | `/trust` | ADMIN | Daftar user + trust score dan rincian riwayat |
+| GET | `/trust/saya` | USER | Trust score milik user yang login |
+| POST | `/trust/:userId/hitung-ulang` | ADMIN | Hitung ulang trust score dari seluruh riwayat |
+| POST | `/trust/evaluasi` | ADMIN | Body `{ userId, items: [{ alatId, jumlah }] }` -> `AutoApproveDecision` |
+| GET | `/reminder/terlambat` | ADMIN | Peminjaman `DISETUJUI` yang melewati `tanggalKembali` |
+| POST | `/reminder/jalankan` | ADMIN | Jalankan overdue reminder sekarang (Discord webhook / log) |
+
+Fungsi trust score (dipakai B/C):
+```ts
+recomputeTrustScore(tx, userId)                  // panggil setelah pengembalian, di dalam transaksi
+evaluateAutoApprove(tx, { userId, items })       // -> { allowed, skor, rincian, alasan[] }
+```
 
 Fungsi pencatat audit (dipakai A, B, C di dalam transaksi masing-masing):
 ```ts
