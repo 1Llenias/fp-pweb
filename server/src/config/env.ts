@@ -18,6 +18,11 @@ export const env = {
   DIRECT_URL: process.env.DIRECT_URL,
   JWT_SECRET: process.env.JWT_SECRET ?? 'dev-secret-change-me-in-production',
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN ?? '7d',
+  // Automated Overdue Reminder (D, P1)
+  DISCORD_WEBHOOK_URL: process.env.DISCORD_WEBHOOK_URL?.trim() || undefined,
+  REMINDER_ENABLED: (process.env.REMINDER_ENABLED ?? 'true') !== 'false',
+  REMINDER_CRON: process.env.REMINDER_CRON ?? '0 8 * * *',
+  REMINDER_TZ: process.env.REMINDER_TZ ?? 'Asia/Jakarta',
   corsOrigins: corsOriginRaw
     .split(',')
     .map((origin) => origin.trim())
