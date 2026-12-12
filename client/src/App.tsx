@@ -7,6 +7,9 @@ import { HomePage } from '@/pages/HomePage';
 import { LoginPage } from '@/pages/LoginPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { RegisterPage } from '@/pages/RegisterPage';
+import { KategoriFormPage } from '@/pages/kategori/KategoriFormPage';
+import { KategoriListPage } from '@/pages/kategori/KategoriListPage';
+import { AuditLogListPage } from '@/pages/admin/AuditLogListPage';
 
 export function App() {
   return (
@@ -17,9 +20,13 @@ export function App() {
           <Route path="/register" element={<RegisterPage />} />
           <Route element={<ProtectedRoute />}>
             <Route path="/" element={<HomePage />} />
+            <Route path="/kategori" element={<KategoriListPage />} />
+            <Route path="/kategori/baru" element={<KategoriFormPage />} />
+            <Route path="/kategori/:id/edit" element={<KategoriFormPage />} />
           </Route>
           <Route element={<AdminRoute />}>
             <Route path="/admin" element={<AdminDashboardPage />} />
+            <Route path="/admin/audit" element={<AuditLogListPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

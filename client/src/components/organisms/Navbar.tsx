@@ -1,8 +1,20 @@
-import { Link, useNavigate } from 'react-router';
+import { Link, NavLink, useNavigate } from 'react-router';
 import type { HealthStatus } from '@fp-pweb/shared';
 import { Badge, Button, Typography } from '@/components/atoms';
 import { StatusPill } from '@/components/molecules';
 import { useAuth } from '@/context/AuthContext';
+import { cn } from '@/lib/cn';
+
+// Menu navigasi: satu baris per menu.
+const NAV_ITEMS: Array<{ to: string; label: string; adminOnly?: boolean }> = [
+  // --- A: Katalog ---
+  { to: '/kategori', label: 'Kategori' },
+  // --- B: Pengajuan ---
+  // --- C: Operasional Admin ---
+  // --- D: Dashboard & Audit ---
+  { to: '/admin', label: 'Dashboard', adminOnly: true },
+  { to: '/admin/audit', label: 'Audit', adminOnly: true },
+];
 
 export interface NavbarProps {
   health?: HealthStatus;
@@ -44,6 +56,28 @@ export function Navbar({ health, isHealthLoading, isHealthError }: NavbarProps) 
             </Typography>
           </div>
         </Link>
+        
+        {user && (
+          <nav className="hidden items-center gap-1 sm:flex">
+            {NAV_ITEMS.filter((item) => !item.adminOnly || user.role === 'ADMIN').map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === '/admin'}
+                className={({ isActive }) =>
+                  cn(
+                    'rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
+                    isActive
+                      ? 'bg-slate-800 text-white'
+                      : 'text-slate-300 hover:bg-slate-800/80 hover:text-white',
+                  )
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+        )}
 
         <div className="flex items-center gap-2 sm:gap-3">
           <StatusPill label={pill.label} tone={pill.tone} />
