@@ -38,7 +38,7 @@ fp-pweb/
 │       │   ├── molecules/   # Gabungan atom (FormField, StatusPill, EmptyState)
 │       │   ├── organisms/   # Bagian UI kompleks (Navbar, dll.)
 │       │   └── templates/   # Kerangka layout halaman (MainLayout)
-│       ├── pages/           # Halaman route (HomePage, NotFoundPage, dll.)
+│       ├── pages/           # Halaman route (HomePage, admin/*, kategori/*, dll.)
 │       ├── hooks/           # Custom hooks berbasis useState & useEffect
 │       ├── services/        # Pemanggilan endpoint backend dengan Fetch API
 │       ├── lib/             # apiClient (Fetch wrapper) & cn helper
@@ -51,7 +51,8 @@ fp-pweb/
 │       ├── config/          # Konfigurasi environment
 │       ├── controllers/     # Handler HTTP request/response
 │       ├── lib/             # PrismaClient singleton
-│       ├── middlewares/     # Penanganan error terpusat & 404
+│       ├── jobs/            # Job terjadwal (node-cron: overdue reminder)
+│       ├── middlewares/     # Autentikasi/otorisasi, penanganan error terpusat & 404
 │       ├── routes/          # Definisi endpoint Express (/api/health, dll.)
 │       ├── services/        # Aturan bisnis & transaksi database (prisma.$transaction)
 │       └── utils/           # AppError & helper response JSON
@@ -69,6 +70,7 @@ fp-pweb/
 
 2. **Konfigurasi Environment NeonDB**:
    - Salin `server/.env.example` menjadi `server/.env` lalu isi `DATABASE_URL` (pooled) dan `DIRECT_URL` (direct) dari NeonDB.
+   - Opsional (fitur D): isi `DISCORD_WEBHOOK_URL` untuk overdue reminder. Jika kosong, pengingat hanya ditulis ke log server. Atur jadwal lewat `REMINDER_CRON` / `REMINDER_TZ`.
    - Opsional: salin `client/.env.example` menjadi `client/.env` (default `/api` menggunakan proxy Vite saat development).
 
 3. **Generate Prisma Client, Migrasi, dan Seed**:
@@ -109,3 +111,44 @@ fp-pweb/
 ## 7. Tangkapan Layar Aplikasi
 
 _(Tambahkan screenshot halaman daftar, detail, formulir, dan dashboard monitoring di sini)_
+
+---
+
+## 8. Keamanan, Otomasi & Dashboard (Anggota D)
+
+### 8.1 Autentikasi & Otorisasi
+
+- Login JWT (`POST /api/auth/login`), role `ADMIN` / `USER`, middleware `requireAuth` + `requireRole('ADMIN')` di server.
+- Protected route `ProtectedRoute` (login) dan `AdminRoute` (khusus admin) di React Router; menu admin disembunyikan untuk `USER`.
+
+### 8.2 Audit Trail
+
+- Helper `logAudit(tx, { userId?, aksi, entitas, entitasId, dataSebelum?, dataSesudah?, alasan? })`
+  dipanggil **di dalam** `prisma.$transaction` modul A/B/C sehingga ikut rollback bila transaksi gagal.
+  `userId` opsional (`null`) untuk aksi sistem seperti cron.
+- Halaman `/admin/audit` (GET `/api/audit-log`): search, filter entitas, sort, pagination, detail JSON before/after.
+
+### 8.3 Dashboard Monitoring
+
+- GET `/api/dashboard/ringkasan` menghitung **seluruh data** dengan query agregat (`count` per status, `_count` per kategori),
+  bukan hanya halaman yang tampil.
+- Halaman `/admin` menampilkan total peminjaman/alat/kategori, peminjaman per status, status unit, dan alat per kategori,
+  dengan **auto-refresh polling** (`useEffect` + `setInterval`, 15 detik) serta tombol muat ulang.
+
+### 8.4 Trust Score & Auto-Approve (P1)
+
+- Skor dihitung dari seluruh riwayat pengembalian: dasar 70, +8 per pengembalian tepat waktu,
+  −10 per peminjaman terlambat, −2 per hari terlambat, −5 per pengajuan ditolak (rentang 0–100).
+- Auto-approve hanya jika skor ≥ 80, tidak ada pinjaman terlambat, semua item bertanda `bolehAutoApprove`,
+  total item ≤ 3, dan stok cukup.
+- Fungsi untuk modul lain: `recomputeTrustScore(tx, userId)` (panggil saat pengembalian) dan
+  `evaluateAutoApprove(tx, { userId, items })`.
+- Halaman `/admin/trust` menampilkan skor, rincian riwayat, dan tombol hitung ulang.
+
+### 8.5 Automated Overdue Reminder (P1)
+
+- Job `node-cron` harian (`REMINDER_CRON`, default `0 8 * * *` WIB) mencari peminjaman `DISETUJUI`
+  yang melewati `tanggalKembali`, lalu mengirim ringkasan ke Discord webhook atau log server.
+- Setiap eksekusi dicatat sebagai `REMINDER_OVERDUE_DIJALANKAN` di audit log (userId `null`).
+- Untuk demo tanpa menunggu jadwal: buka `/admin/reminder` lalu klik **Jalankan Sekarang**
+  (atau `POST /api/reminder/jalankan`). Daftar terlambat: `GET /api/reminder/terlambat`.

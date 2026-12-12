@@ -5,6 +5,10 @@ import { kategoriRouter } from './kategori.routes.js';
 import { alatRouter } from './alat.routes.js';
 import { dropdownRouter } from './dropdown.routes.js';
 import { peminjamanUserRouter } from './peminjaman.routes.js';
+import { auditRouter } from './audit.routes.js';
+import { dashboardRouter } from './dashboard.routes.js';
+import { trustRouter } from './trust.routes.js';
+import { reminderRouter } from './reminder.routes.js';
 
 export const apiRouter = Router();
 
@@ -14,5 +18,9 @@ apiRouter.use('/kategori', kategoriRouter);
 apiRouter.use('/alat', alatRouter);
 apiRouter.use('/dropdown', dropdownRouter);
 apiRouter.use('/peminjaman', peminjamanUserRouter);
+apiRouter.use('/audit-log', auditRouter);
+apiRouter.use('/dashboard', dashboardRouter);
+apiRouter.use('/trust', trustRouter);
+apiRouter.use('/reminder', reminderRouter);
 
 // TODO: Tambahkan route domain bisnis Anda di sini (CRUD, filter/search/sort/pagination, dropdown options)
