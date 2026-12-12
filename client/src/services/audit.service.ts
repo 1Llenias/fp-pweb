@@ -14,5 +14,5 @@ export type AuditListQuery = {
 
 export const auditService = {
   list: (query: AuditListQuery = {}) =>
-    apiRequest<PaginatedResponse<AuditLogItem>>(`/audit-logs${buildQueryString({ ...query })}`),
+    apiRequest<PaginatedResponse<AuditLogItem>>(`/audit-log${buildQueryString({ ...query })}`),
 };
