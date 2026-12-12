@@ -49,3 +49,21 @@ export interface PeminjamanListQuery extends ListQueryParams {
 export interface TolakPeminjamanInput {
   alasanTolak: string;
 }
+
+export interface JadwalSlotPeminjaman {
+  peminjamanId: string;
+  tanggalPinjam: string;
+  tanggalKembali: string;
+  jumlah: number;
+  status: StatusPeminjaman;
+}
+
+export interface KetersediaanAlat {
+  alatId: string;
+  nama: string;
+  stokTotal: number;
+  stokTersedia: number;
+  terpesanDiRentang: number;
+  sisaUntukRentang: number;
+  jadwalBentrok: JadwalSlotPeminjaman[];
+}

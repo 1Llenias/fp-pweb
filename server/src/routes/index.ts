@@ -4,6 +4,7 @@ import { healthRouter } from './health.routes.js';
 import { kategoriRouter } from './kategori.routes.js';
 import { alatRouter } from './alat.routes.js';
 import { dropdownRouter } from './dropdown.routes.js';
+import { peminjamanUserRouter } from './peminjaman.routes.js';
 
 export const apiRouter = Router();
 
@@ -12,5 +13,6 @@ apiRouter.use('/auth', authRouter);
 apiRouter.use('/kategori', kategoriRouter);
 apiRouter.use('/alat', alatRouter);
 apiRouter.use('/dropdown', dropdownRouter);
+apiRouter.use('/peminjaman', peminjamanUserRouter);
 
 // TODO: Tambahkan route domain bisnis Anda di sini (CRUD, filter/search/sort/pagination, dropdown options)
