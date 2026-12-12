@@ -10,6 +10,8 @@ import { RegisterPage } from '@/pages/RegisterPage';
 import { KategoriFormPage } from '@/pages/kategori/KategoriFormPage';
 import { KategoriListPage } from '@/pages/kategori/KategoriListPage';
 import { AuditLogListPage } from '@/pages/admin/AuditLogListPage';
+import { TrustScorePage } from '@/pages/admin/TrustScorePage';
+import { ReminderPage } from '@/pages/admin/ReminderPage';
 
 export function App() {
   return (
@@ -27,6 +29,8 @@ export function App() {
           <Route element={<AdminRoute />}>
             <Route path="/admin" element={<AdminDashboardPage />} />
             <Route path="/admin/audit" element={<AuditLogListPage />} />
+            <Route path="/admin/trust" element={<TrustScorePage />} />
+            <Route path="/admin/reminder" element={<ReminderPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

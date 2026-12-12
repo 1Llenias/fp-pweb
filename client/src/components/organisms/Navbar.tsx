@@ -14,6 +14,8 @@ const NAV_ITEMS: Array<{ to: string; label: string; adminOnly?: boolean }> = [
   // --- D: Dashboard & Audit ---
   { to: '/admin', label: 'Dashboard', adminOnly: true },
   { to: '/admin/audit', label: 'Audit', adminOnly: true },
+  { to: '/admin/trust', label: 'Trust', adminOnly: true },
+  { to: '/admin/reminder', label: 'Reminder', adminOnly: true },
 ];
 
 export interface NavbarProps {
