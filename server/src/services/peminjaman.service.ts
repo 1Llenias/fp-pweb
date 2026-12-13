@@ -1,435 +1,491 @@
-import type { Prisma, StatusPeminjaman } from '@prisma/client';
-import {
-  ErrorCodes,
-  type AuthTokenPayload,
-  type PaginatedResponse,
+import type { Prisma } from '@prisma/client';
+import type {
+  AuthTokenPayload,
+  ErrorCode,
+  JadwalSlotPeminjaman,
+  KetersediaanAlat,
+  PaginatedResponse,
+  Peminjaman,
+  StatusPeminjaman,
 } from '@fp-pweb/shared';
 import { prisma } from '../lib/prisma.js';
 import { AppError } from '../utils/AppError.js';
-import { kurangiStok, tambahStok } from './stok.service.js';
+import { buildPaginated, type ParsedListQuery } from '../utils/listQuery.js';
+import type {
+  JadwalAlatQueryParsed,
+  KetersediaanQueryParsed,
+  PeminjamanInputParsed,
+  PeminjamanSayaFilter,
+} from '../validators/peminjaman.schema.js';
+import { cariKekuranganStok, type DbClient } from './stok.service.js';
 
-/**
- * Modul C â€” alur persetujuan, penolakan, dan pengembalian.
- * Semua transisi memakai prisma.$transaction dan aturan di docs/state-machine.md.
- */
+export const PEMINJAMAN_SAYA_SORTABLE = [
+  'createdAt',
+  'tanggalPinjam',
+  'tanggalKembali',
+] as const;
+export type PeminjamanSayaSortField = (typeof PEMINJAMAN_SAYA_SORTABLE)[number];
 
-type Db = Prisma.TransactionClient;
+const PEMINJAMAN_ERR = {
+  validasi: 'VALIDATION_ERROR',
+  tidakAda: 'NOT_FOUND',
+  transisiTidakValid: 'INVALID_STATUS_TRANSITION',
+  jadwalBentrok: 'SCHEDULE_CONFLICT',
+} satisfies Record<string, ErrorCode>;
 
-const STATUS_VALUES: StatusPeminjaman[] = [
-  'DIAJUKAN',
-  'DISETUJUI',
-  'DIKEMBALIKAN',
-  'DITOLAK',
-];
+const STATUS_AKTIF_JADWAL: StatusPeminjaman[] = ['DIAJUKAN', 'DISETUJUI'];
 
-const detailInclude = {
-  user: { select: { name: true, email: true } },
-  diprosesOleh: { select: { name: true } },
+const peminjamanInclude = {
+  user: { select: { id: true, name: true, email: true } },
   detail: {
-    include: { alat: { select: { id: true, nama: true, stokTersedia: true } } },
+    orderBy: { id: 'asc' },
+    include: {
+      alat: { select: { id: true, nama: true } },
+    },
   },
 } satisfies Prisma.PeminjamanInclude;
 
-const listInclude = {
-  user: { select: { name: true, email: true } },
-  detail: { select: { jumlah: true } },
-} satisfies Prisma.PeminjamanInclude;
+type PeminjamanRow = Prisma.PeminjamanGetPayload<{
+  include: typeof peminjamanInclude;
+}>;
 
-type PeminjamanDenganRelasi = Prisma.PeminjamanGetPayload<{ include: typeof detailInclude }>;
-type PeminjamanListRow = Prisma.PeminjamanGetPayload<{ include: typeof listInclude }>;
-
-export interface PeminjamanItemDto {
-  id: string;
-  alatId: string;
-  alatNama: string;
-  /** Schema `Alat` belum punya kolom kode; dikirim hanya bila tersedia. */
-  kodeAlat?: string;
-  jumlah: number;
-  stokTersedia: number;
-}
-
-export interface PeminjamanRiwayatDto {
-  id: string;
-  at: string;
-  oleh: string;
-  aksi: string;
-  catatan?: string;
-}
-
-export interface PeminjamanListItemDto {
-  id: string;
-  kode: string;
-  peminjamNama: string;
-  peminjamEmail: string;
-  status: StatusPeminjaman;
-  tanggalPinjam: string;
-  tanggalKembali: string;
-  jumlahItem: number;
-  totalUnit: number;
-  createdAt: string;
-}
-
-export interface PeminjamanDetailDto extends PeminjamanListItemDto {
-  keperluan?: string;
-  alasanTolak?: string;
-  diprosesOleh?: string;
-  dikembalikanPada?: string;
-  items: PeminjamanItemDto[];
-  riwayat: PeminjamanRiwayatDto[];
-}
-
-export interface PeminjamanListParams {
-  search?: string;
-  status?: string;
-  late?: boolean;
-  sortBy?: string;
-  sortOrder?: string;
-  page?: number;
-  limit?: number;
-}
-
-/** Kode tampilan; schema hanya punya kodeVerifikasi (UUID). */
-function toKode(row: { createdAt: Date; id: string }): string {
-  const tanggal = [
-    row.createdAt.getUTCFullYear(),
-    String(row.createdAt.getUTCMonth() + 1).padStart(2, '0'),
-    String(row.createdAt.getUTCDate()).padStart(2, '0'),
-  ].join('');
-  return `PJM-${tanggal}-${row.id.slice(-4).toUpperCase()}`;
-}
-
-function toBase(
-  row: {
-    id: string;
-    createdAt: Date;
-    status: StatusPeminjaman;
-    tanggalPinjam: Date;
-    tanggalKembali: Date;
-  },
-  peminjam: { name: string; email: string },
-  jumlahItem: number,
-  totalUnit: number,
-): PeminjamanListItemDto {
+function toPeminjaman(row: PeminjamanRow): Peminjaman {
   return {
     id: row.id,
-    kode: toKode(row),
-    peminjamNama: peminjam.name,
-    peminjamEmail: peminjam.email,
-    status: row.status,
+    kodeVerifikasi: row.kodeVerifikasi,
+    userId: row.userId,
+    user: row.user,
+    status: row.status as StatusPeminjaman,
     tanggalPinjam: row.tanggalPinjam.toISOString(),
     tanggalKembali: row.tanggalKembali.toISOString(),
-    jumlahItem,
-    totalUnit,
+    keperluan: row.keperluan,
+    alasanTolak: row.alasanTolak,
+    diprosesOlehId: row.diprosesOlehId,
+    diprosesPada: row.diprosesPada ? row.diprosesPada.toISOString() : null,
+    dikembalikanPada: row.dikembalikanPada ? row.dikembalikanPada.toISOString() : null,
+    detail: row.detail.map((d) => ({
+      id: d.id,
+      peminjamanId: d.peminjamanId,
+      alatId: d.alatId,
+      jumlah: d.jumlah,
+      alat: d.alat,
+    })),
     createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
   };
 }
 
-function toListItem(row: PeminjamanListRow): PeminjamanListItemDto {
-  return toBase(
-    row,
-    row.user,
-    row.detail.length,
-    row.detail.reduce((total, item) => total + item.jumlah, 0),
-  );
+function buildOrderBy(
+  sortBy: PeminjamanSayaSortField,
+  sortOrder: 'asc' | 'desc',
+): Prisma.PeminjamanOrderByWithRelationInput[] {
+  const utama: Prisma.PeminjamanOrderByWithRelationInput =
+    sortBy === 'tanggalPinjam'
+      ? { tanggalPinjam: sortOrder }
+      : sortBy === 'tanggalKembali'
+        ? { tanggalKembali: sortOrder }
+        : { createdAt: sortOrder };
+  return [utama, { id: 'asc' }];
 }
 
-async function ambilRiwayat(db: Db, row: PeminjamanDenganRelasi): Promise<PeminjamanRiwayatDto[]> {
-  const logs = await db.auditLog.findMany({
-    where: { entitas: 'Peminjaman', entitasId: row.id },
-    orderBy: { createdAt: 'asc' },
-    include: { user: { select: { name: true } } },
+// Mengecek ketersediaan alat pada rentang tanggal [tanggalPinjam, tanggalKembali].
+// Dipakai baik oleh endpoint Booking Calendar maupun validasi saat POST / PUT pengajuan.
+async function hitungKetersediaanRentang(
+  db: DbClient,
+  alatIds: string[],
+  tanggalPinjam: Date,
+  tanggalKembali: Date,
+  excludePeminjamanId?: string,
+): Promise<{
+  ketersediaan: KetersediaanAlat[];
+  alatTidakAda: string[];
+}> {
+  const daftarAlat = await db.alat.findMany({
+    where: { id: { in: alatIds } },
+    select: { id: true, nama: true, stokTotal: true, stokTersedia: true },
   });
 
-  if (logs.length > 0) {
-    return logs.map((log) => ({
-      id: log.id,
-      at: log.createdAt.toISOString(),
-      oleh: log.user?.name ?? 'Sistem',
-      aksi: log.aksi,
-      catatan: log.alasan ?? undefined,
-    }));
+  const alatById = new Map(daftarAlat.map((a) => [a.id, a]));
+  const alatTidakAda = alatIds.filter((id) => !alatById.has(id));
+
+  if (alatTidakAda.length > 0) {
+    return { ketersediaan: [], alatTidakAda };
   }
 
-  // Seed belum menulis AuditLog; tampilkan minimal satu entri awal.
-  return [
-    {
-      id: `${row.id}-awal`,
-      at: row.createdAt.toISOString(),
-      oleh: row.user.name,
-      aksi: 'DIAJUKAN',
+  // Ambil semua detail peminjaman aktif (DIAJUKAN / DISETUJUI) yang rentang tanggalnya bertumpuk.
+  const detailBentrok = await db.detailPeminjaman.findMany({
+    where: {
+      alatId: { in: alatIds },
+      peminjaman: {
+        status: { in: STATUS_AKTIF_JADWAL },
+        tanggalPinjam: { lte: tanggalKembali },
+        tanggalKembali: { gte: tanggalPinjam },
+        ...(excludePeminjamanId ? { id: { not: excludePeminjamanId } } : {}),
+      },
     },
-  ];
+    select: {
+      alatId: true,
+      jumlah: true,
+      peminjaman: {
+        select: {
+          id: true,
+          tanggalPinjam: true,
+          tanggalKembali: true,
+          status: true,
+        },
+      },
+    },
+    orderBy: {
+      peminjaman: { tanggalPinjam: 'asc' },
+    },
+  });
+
+  const slotPerAlat = new Map<string, JadwalSlotPeminjaman[]>();
+  const terpesanPerAlat = new Map<string, number>();
+
+  for (const row of detailBentrok) {
+    const slot: JadwalSlotPeminjaman = {
+      peminjamanId: row.peminjaman.id,
+      tanggalPinjam: row.peminjaman.tanggalPinjam.toISOString(),
+      tanggalKembali: row.peminjaman.tanggalKembali.toISOString(),
+      jumlah: row.jumlah,
+      status: row.peminjaman.status as StatusPeminjaman,
+    };
+    const list = slotPerAlat.get(row.alatId) ?? [];
+    list.push(slot);
+    slotPerAlat.set(row.alatId, list);
+    terpesanPerAlat.set(row.alatId, (terpesanPerAlat.get(row.alatId) ?? 0) + row.jumlah);
+  }
+
+  const ketersediaan: KetersediaanAlat[] = alatIds.map((alatId) => {
+    const alat = alatById.get(alatId)!;
+    const terpesanDiRentang = terpesanPerAlat.get(alatId) ?? 0;
+    const sisaUntukRentang = Math.max(0, alat.stokTotal - terpesanDiRentang);
+
+    return {
+      alatId: alat.id,
+      nama: alat.nama,
+      stokTotal: alat.stokTotal,
+      stokTersedia: alat.stokTersedia,
+      terpesanDiRentang,
+      sisaUntukRentang,
+      jadwalBentrok: slotPerAlat.get(alatId) ?? [],
+    };
+  });
+
+  return { ketersediaan, alatTidakAda: [] };
 }
 
-async function toDetail(db: Db, row: PeminjamanDenganRelasi): Promise<PeminjamanDetailDto> {
-  return {
-    ...toBase(
-      row,
-      row.user,
-      row.detail.length,
-      row.detail.reduce((total, item) => total + item.jumlah, 0),
-    ),
-    keperluan: row.keperluan ?? undefined,
-    alasanTolak: row.alasanTolak ?? undefined,
-    diprosesOleh: row.diprosesOleh?.name ?? undefined,
-    dikembalikanPada: row.dikembalikanPada?.toISOString() ?? undefined,
-    items: row.detail.map((item) => ({
-      id: item.id,
-      alatId: item.alatId,
-      alatNama: item.alat.nama,
-      jumlah: item.jumlah,
-      stokTersedia: item.alat.stokTersedia,
-    })),
-    riwayat: await ambilRiwayat(db, row),
+// Validasi bisnis bersama untuk POST /peminjaman dan PUT /peminjaman/:id:
+// 1. Pastikan seluruh alatId ada -> 400 VALIDATION_ERROR (items.<i>.alatId)
+// 2. Pastikan jumlah tidak melebihi stok tersedia lewat cariKekuranganStok() -> 400 VALIDATION_ERROR (items.<i>.jumlah)
+// 3. Booking Calendar: pastikan tidak bentrok jadwal dengan pengajuan aktif lain -> 409 SCHEDULE_CONFLICT
+async function validasiAlatStokDanJadwal(
+  db: DbClient,
+  input: PeminjamanInputParsed,
+  excludePeminjamanId?: string,
+): Promise<void> {
+  const indexByAlatId = new Map<string, number>();
+  input.items.forEach((item, index) => {
+    indexByAlatId.set(item.alatId, index);
+  });
+
+  const alatIds = input.items.map((item) => item.alatId);
+  const { ketersediaan, alatTidakAda } = await hitungKetersediaanRentang(
+    db,
+    alatIds,
+    input.tanggalPinjam,
+    input.tanggalKembali,
+    excludePeminjamanId,
+  );
+
+  // 1. Cek alat ada di database
+  if (alatTidakAda.length > 0) {
+    const details: Record<string, string> = {};
+    for (const alatId of alatTidakAda) {
+      const idx = indexByAlatId.get(alatId);
+      if (idx !== undefined) {
+        details[`items.${idx}.alatId`] = 'Alat tidak ditemukan';
+      }
+    }
+    throw new AppError(400, PEMINJAMAN_ERR.validasi, 'Data tidak valid', details);
+  }
+
+  // 2. Cek stok tersedia saat ini via stok.service (stok tidak dikunci saat pengajuan)
+  const kekurangan = await cariKekuranganStok(db, input.items);
+  if (kekurangan.length > 0) {
+    const details: Record<string, string> = {};
+    for (const k of kekurangan) {
+      const idx = indexByAlatId.get(k.alatId);
+      if (idx !== undefined) {
+        details[`items.${idx}.jumlah`] =
+          `Melebihi stok tersedia (${k.nama}: tersedia ${k.tersedia}, diminta ${k.diminta})`;
+      }
+    }
+    throw new AppError(400, PEMINJAMAN_ERR.validasi, 'Jumlah melebihi stok tersedia', details);
+  }
+
+  // 3. Cek jadwal bentrok (Booking Calendar) terhadap kapasitas stokTotal pada rentang tanggal
+  const ketersediaanById = new Map(ketersediaan.map((k) => [k.alatId, k]));
+  const bentrok: Array<{
+    field: string;
+    alatId: string;
+    nama: string;
+    diminta: number;
+    terpesanDiRentang: number;
+    stokTotal: number;
+    sisaUntukRentang: number;
+  }> = [];
+
+  input.items.forEach((item, idx) => {
+    const info = ketersediaanById.get(item.alatId);
+    if (info && info.terpesanDiRentang + item.jumlah > info.stokTotal) {
+      bentrok.push({
+        field: `items.${idx}.jumlah`,
+        alatId: info.alatId,
+        nama: info.nama,
+        diminta: item.jumlah,
+        terpesanDiRentang: info.terpesanDiRentang,
+        stokTotal: info.stokTotal,
+        sisaUntukRentang: info.sisaUntukRentang,
+      });
+    }
+  });
+
+  if (bentrok.length > 0) {
+    const ringkasan = bentrok
+      .map(
+        (b) =>
+          `${b.nama} (diminta ${b.diminta}, sisa jadwal ${b.sisaUntukRentang} dari total ${b.stokTotal})`,
+      )
+      .join('; ');
+    throw new AppError(
+      409,
+      PEMINJAMAN_ERR.jadwalBentrok,
+      `Jadwal peminjaman bentrok dengan pengajuan aktif lain: ${ringkasan}`,
+      { konflikJadwal: bentrok },
+    );
+  }
+}
+
+export async function listPeminjamanSaya(
+  userId: string,
+  query: ParsedListQuery<PeminjamanSayaSortField>,
+  filter: PeminjamanSayaFilter,
+): Promise<PaginatedResponse<Peminjaman>> {
+  const where: Prisma.PeminjamanWhereInput = {
+    userId,
+    ...(filter.status ? { status: filter.status } : {}),
+    ...(query.search
+      ? {
+          OR: [
+            { keperluan: { contains: query.search, mode: 'insensitive' } },
+            {
+              detail: {
+                some: {
+                  alat: { nama: { contains: query.search, mode: 'insensitive' } },
+                },
+              },
+            },
+          ],
+        }
+      : {}),
   };
-}
-
-function orderBy(sortBy?: string, sortOrder?: string): Prisma.PeminjamanOrderByWithRelationInput {
-  const arah: Prisma.SortOrder = sortOrder === 'asc' ? 'asc' : 'desc';
-
-  switch (sortBy) {
-    case 'tanggalPinjam':
-      return { tanggalPinjam: arah };
-    case 'tanggalKembali':
-      return { tanggalKembali: arah };
-    case 'peminjamNama':
-      return { user: { name: arah } };
-    default:
-      return { createdAt: arah };
-  }
-}
-
-export async function listPeminjaman(
-  params: PeminjamanListParams,
-): Promise<PaginatedResponse<PeminjamanListItemDto>> {
-  const status = STATUS_VALUES.includes(params.status as StatusPeminjaman)
-    ? (params.status as StatusPeminjaman)
-    : undefined;
-
-  const where: Prisma.PeminjamanWhereInput = {};
-
-  if (status) {
-    where.status = status;
-  }
-
-  if (params.late) {
-    where.status = 'DISETUJUI';
-    where.tanggalKembali = { lt: new Date() };
-  }
-
-  const search = params.search?.trim();
-  if (search) {
-    where.OR = [
-      { user: { name: { contains: search, mode: 'insensitive' } } },
-      { user: { email: { contains: search, mode: 'insensitive' } } },
-      { kodeVerifikasi: { contains: search, mode: 'insensitive' } },
-    ];
-  }
-
-  const limit = Math.min(50, Math.max(1, params.limit ?? 10));
-  const page = Math.max(1, params.page ?? 1);
 
   const [rows, total] = await prisma.$transaction([
     prisma.peminjaman.findMany({
       where,
-      include: listInclude,
-      orderBy: orderBy(params.sortBy, params.sortOrder),
-      skip: (page - 1) * limit,
-      take: limit,
+      orderBy: buildOrderBy(query.sortBy, query.sortOrder),
+      skip: query.skip,
+      take: query.limit,
+      include: peminjamanInclude,
     }),
     prisma.peminjaman.count({ where }),
   ]);
 
-  const totalPages = Math.max(1, Math.ceil(total / limit));
+  return buildPaginated(rows.map(toPeminjaman), total, query.page, query.limit);
+}
+
+// USER hanya boleh melihat miliknya (milik orang lain -> 404 agar keberadaan data tidak bocor).
+// ADMIN boleh melihat semua pengajuan.
+export async function getPeminjaman(id: string, auth: AuthTokenPayload): Promise<Peminjaman> {
+  const row = await prisma.peminjaman.findUnique({
+    where: { id },
+    include: peminjamanInclude,
+  });
+
+  if (!row || (auth.role !== 'ADMIN' && row.userId !== auth.userId)) {
+    throw new AppError(404, PEMINJAMAN_ERR.tidakAda, 'Peminjaman tidak ditemukan');
+  }
+
+  return toPeminjaman(row);
+}
+
+export async function createPeminjaman(
+  userId: string,
+  input: PeminjamanInputParsed,
+): Promise<Peminjaman> {
+  const row = await prisma.$transaction(async (tx) => {
+    await validasiAlatStokDanJadwal(tx, input);
+
+    return tx.peminjaman.create({
+      data: {
+        userId,
+        status: 'DIAJUKAN',
+        tanggalPinjam: input.tanggalPinjam,
+        tanggalKembali: input.tanggalKembali,
+        keperluan: input.keperluan,
+        detail: {
+          create: input.items.map((item) => ({
+            alatId: item.alatId,
+            jumlah: item.jumlah,
+          })),
+        },
+      },
+      include: peminjamanInclude,
+    });
+  });
+
+  return toPeminjaman(row);
+}
+
+export async function updatePeminjaman(
+  id: string,
+  userId: string,
+  input: PeminjamanInputParsed,
+): Promise<Peminjaman> {
+  const row = await prisma.$transaction(async (tx) => {
+    const lama = await tx.peminjaman.findUnique({
+      where: { id },
+      select: { id: true, userId: true, status: true },
+    });
+
+    if (!lama || lama.userId !== userId) {
+      throw new AppError(404, PEMINJAMAN_ERR.tidakAda, 'Peminjaman tidak ditemukan');
+    }
+
+    if (lama.status !== 'DIAJUKAN') {
+      throw new AppError(
+        409,
+        PEMINJAMAN_ERR.transisiTidakValid,
+        `Pengajuan berstatus ${lama.status} tidak dapat diubah`,
+      );
+    }
+
+    await validasiAlatStokDanJadwal(tx, input, id);
+
+    await tx.detailPeminjaman.deleteMany({ where: { peminjamanId: id } });
+
+    return tx.peminjaman.update({
+      where: { id },
+      data: {
+        tanggalPinjam: input.tanggalPinjam,
+        tanggalKembali: input.tanggalKembali,
+        keperluan: input.keperluan,
+        detail: {
+          create: input.items.map((item) => ({
+            alatId: item.alatId,
+            jumlah: item.jumlah,
+          })),
+        },
+      },
+      include: peminjamanInclude,
+    });
+  });
+
+  return toPeminjaman(row);
+}
+
+export async function deletePeminjaman(id: string, userId: string): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const lama = await tx.peminjaman.findUnique({
+      where: { id },
+      select: { id: true, userId: true, status: true },
+    });
+
+    if (!lama || lama.userId !== userId) {
+      throw new AppError(404, PEMINJAMAN_ERR.tidakAda, 'Peminjaman tidak ditemukan');
+    }
+
+    if (lama.status !== 'DIAJUKAN') {
+      throw new AppError(
+        409,
+        PEMINJAMAN_ERR.transisiTidakValid,
+        `Pengajuan berstatus ${lama.status} tidak dapat dibatalkan`,
+      );
+    }
+
+    await tx.peminjaman.delete({ where: { id } });
+  });
+}
+
+// Booking Calendar (P1): cek ketersediaan satu atau beberapa alat di rentang tanggal tertentu.
+export async function cekKetersediaanJadwal(
+  query: KetersediaanQueryParsed,
+): Promise<KetersediaanAlat[]> {
+  const { ketersediaan, alatTidakAda } = await hitungKetersediaanRentang(
+    prisma,
+    query.alatIds,
+    query.tanggalPinjam,
+    query.tanggalKembali,
+    query.excludePeminjamanId,
+  );
+
+  if (alatTidakAda.length > 0) {
+    throw new AppError(404, PEMINJAMAN_ERR.tidakAda, 'Sebagian alat tidak ditemukan', {
+      alatId: alatTidakAda.join(', '),
+    });
+  }
+
+  return ketersediaan;
+}
+
+// Booking Calendar (P1): daftar slot jadwal aktif untuk satu alat (tanpa data pribadi user lain).
+export async function listJadwalAlat(
+  query: JadwalAlatQueryParsed,
+): Promise<{ alat: { id: string; nama: string; stokTotal: number; stokTersedia: number }; slots: JadwalSlotPeminjaman[] }> {
+  const alat = await prisma.alat.findUnique({
+    where: { id: query.alatId },
+    select: { id: true, nama: true, stokTotal: true, stokTersedia: true },
+  });
+
+  if (!alat) {
+    throw new AppError(404, PEMINJAMAN_ERR.tidakAda, 'Alat tidak ditemukan');
+  }
+
+  const detailAktif = await prisma.detailPeminjaman.findMany({
+    where: {
+      alatId: query.alatId,
+      peminjaman: {
+        status: { in: STATUS_AKTIF_JADWAL },
+        ...(query.sampai ? { tanggalPinjam: { lte: query.sampai } } : {}),
+        ...(query.dari ? { tanggalKembali: { gte: query.dari } } : {}),
+      },
+    },
+    select: {
+      jumlah: true,
+      peminjaman: {
+        select: {
+          id: true,
+          tanggalPinjam: true,
+          tanggalKembali: true,
+          status: true,
+        },
+      },
+    },
+    orderBy: {
+      peminjaman: { tanggalPinjam: 'asc' },
+    },
+  });
 
   return {
-    items: rows.map(toListItem),
-    pagination: { page, limit, total, totalPages },
+    alat,
+    slots: detailAktif.map((row) => ({
+      peminjamanId: row.peminjaman.id,
+      tanggalPinjam: row.peminjaman.tanggalPinjam.toISOString(),
+      tanggalKembali: row.peminjaman.tanggalKembali.toISOString(),
+      jumlah: row.jumlah,
+      status: row.peminjaman.status as StatusPeminjaman,
+    })),
   };
-}
-
-export async function getPeminjaman(
-  id: string,
-  actor: AuthTokenPayload,
-): Promise<PeminjamanDetailDto> {
-  const row = await prisma.peminjaman.findUnique({ where: { id }, include: detailInclude });
-
-  if (!row) {
-    throw new AppError(404, ErrorCodes.NOT_FOUND, 'Pengajuan tidak ditemukan');
-  }
-
-  if (actor.role !== 'ADMIN' && row.userId !== actor.userId) {
-    throw new AppError(403, ErrorCodes.FORBIDDEN, 'Anda tidak memiliki akses ke pengajuan ini');
-  }
-
-  return toDetail(prisma, row);
-}
-
-function invalidTransition(): AppError {
-  return new AppError(
-    409,
-    ErrorCodes.INVALID_STATUS_TRANSITION,
-    'Pengajuan sudah diproses. Muat ulang data.',
-  );
-}
-
-export async function approvePeminjaman(
-  id: string,
-  actor: AuthTokenPayload,
-): Promise<PeminjamanDetailDto> {
-  return prisma.$transaction(async (tx) => {
-    const existing = await tx.peminjaman.findUnique({
-      where: { id },
-      select: { id: true, status: true, detail: { select: { alatId: true, jumlah: true } } },
-    });
-
-    if (!existing) {
-      throw new AppError(404, ErrorCodes.NOT_FOUND, 'Pengajuan tidak ditemukan');
-    }
-
-    // 1. Claim status: mencegah persetujuan ganda.
-    const claimed = await tx.peminjaman.updateMany({
-      where: { id, status: 'DIAJUKAN' },
-      data: { status: 'DISETUJUI', diprosesOlehId: actor.userId, diprosesPada: new Date() },
-    });
-
-    if (claimed.count !== 1) {
-      throw invalidTransition();
-    }
-
-    // 2. Kurangi stok, urut alatId agar tidak deadlock.
-    const items = [...existing.detail].sort((a, b) => a.alatId.localeCompare(b.alatId));
-    const stokSesudah: Array<{ alatId: string; jumlah: number; stokSesudah: number }> = [];
-
-    for (const item of items) {
-      const hasil = await kurangiStok(tx, item.alatId, item.jumlah);
-      stokSesudah.push({
-        alatId: item.alatId,
-        jumlah: item.jumlah,
-        stokSesudah: hasil.sesudah,
-      });
-    }
-
-    // 3. Audit log di transaksi yang sama.
-    await tx.auditLog.create({
-      data: {
-        userId: actor.userId,
-        aksi: 'PEMINJAMAN_DISETUJUI',
-        entitas: 'Peminjaman',
-        entitasId: id,
-        dataSebelum: { status: existing.status },
-        dataSesudah: { status: 'DISETUJUI', stok: stokSesudah },
-      },
-    });
-
-    const updated = await tx.peminjaman.findUniqueOrThrow({ where: { id }, include: detailInclude });
-    return toDetail(tx, updated);
-  });
-}
-
-export async function rejectPeminjaman(
-  id: string,
-  actor: AuthTokenPayload,
-  alasan: string,
-): Promise<PeminjamanDetailDto> {
-  const alasanBersih = alasan?.trim() ?? '';
-
-  if (alasanBersih.length < 5) {
-    throw new AppError(
-      400,
-      'REJECTION_REASON_REQUIRED',
-      'Alasan penolakan minimal 5 karakter',
-    );
-  }
-
-  return prisma.$transaction(async (tx) => {
-    const existing = await tx.peminjaman.findUnique({
-      where: { id },
-      select: { id: true, status: true },
-    });
-
-    if (!existing) {
-      throw new AppError(404, ErrorCodes.NOT_FOUND, 'Pengajuan tidak ditemukan');
-    }
-
-    const claimed = await tx.peminjaman.updateMany({
-      where: { id, status: 'DIAJUKAN' },
-      data: {
-        status: 'DITOLAK',
-        alasanTolak: alasanBersih,
-        diprosesOlehId: actor.userId,
-        diprosesPada: new Date(),
-      },
-    });
-
-    if (claimed.count !== 1) {
-      throw invalidTransition();
-    }
-
-    await tx.auditLog.create({
-      data: {
-        userId: actor.userId,
-        aksi: 'PEMINJAMAN_DITOLAK',
-        entitas: 'Peminjaman',
-        entitasId: id,
-        alasan: alasanBersih,
-        dataSebelum: { status: existing.status },
-        dataSesudah: { status: 'DITOLAK' },
-      },
-    });
-
-    const updated = await tx.peminjaman.findUniqueOrThrow({ where: { id }, include: detailInclude });
-    return toDetail(tx, updated);
-  });
-}
-
-export async function returnPeminjaman(
-  id: string,
-  actor: AuthTokenPayload,
-): Promise<PeminjamanDetailDto> {
-  return prisma.$transaction(async (tx) => {
-    const existing = await tx.peminjaman.findUnique({
-      where: { id },
-      select: { id: true, status: true, detail: { select: { alatId: true, jumlah: true } } },
-    });
-
-    if (!existing) {
-      throw new AppError(404, ErrorCodes.NOT_FOUND, 'Pengajuan tidak ditemukan');
-    }
-
-    const claimed = await tx.peminjaman.updateMany({
-      where: { id, status: 'DISETUJUI' },
-      data: { status: 'DIKEMBALIKAN', dikembalikanPada: new Date() },
-    });
-
-    if (claimed.count !== 1) {
-      throw invalidTransition();
-    }
-
-    const items = [...existing.detail].sort((a, b) => a.alatId.localeCompare(b.alatId));
-    const stokSesudah: Array<{ alatId: string; jumlah: number; stokSesudah: number }> = [];
-
-    for (const item of items) {
-      const hasil = await tambahStok(tx, item.alatId, item.jumlah);
-      stokSesudah.push({
-        alatId: item.alatId,
-        jumlah: item.jumlah,
-        stokSesudah: hasil.sesudah,
-      });
-    }
-
-    await tx.auditLog.create({
-      data: {
-        userId: actor.userId,
-        aksi: 'PEMINJAMAN_DIKEMBALIKAN',
-        entitas: 'Peminjaman',
-        entitasId: id,
-        dataSebelum: { status: existing.status },
-        dataSesudah: { status: 'DIKEMBALIKAN', stok: stokSesudah },
-      },
-    });
-
-    const updated = await tx.peminjaman.findUniqueOrThrow({ where: { id }, include: detailInclude });
-    return toDetail(tx, updated);
-  });
 }

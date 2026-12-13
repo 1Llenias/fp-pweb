@@ -38,7 +38,7 @@ fp-pweb/
 │       │   ├── molecules/   # Gabungan atom (FormField, StatusPill, EmptyState)
 │       │   ├── organisms/   # Bagian UI kompleks (Navbar, dll.)
 │       │   └── templates/   # Kerangka layout halaman (MainLayout)
-│       ├── pages/           # Halaman route (HomePage, NotFoundPage, dll.)
+│       ├── pages/           # Halaman route (HomePage, admin/*, kategori/*, dll.)
 │       ├── hooks/           # Custom hooks berbasis useState & useEffect
 │       ├── services/        # Pemanggilan endpoint backend dengan Fetch API
 │       ├── lib/             # apiClient (Fetch wrapper) & cn helper
@@ -51,7 +51,8 @@ fp-pweb/
 │       ├── config/          # Konfigurasi environment
 │       ├── controllers/     # Handler HTTP request/response
 │       ├── lib/             # PrismaClient singleton
-│       ├── middlewares/     # Penanganan error terpusat & 404
+│       ├── jobs/            # Job terjadwal (node-cron: overdue reminder)
+│       ├── middlewares/     # Autentikasi/otorisasi, penanganan error terpusat & 404
 │       ├── routes/          # Definisi endpoint Express (/api/health, dll.)
 │       ├── services/        # Aturan bisnis & transaksi database (prisma.$transaction)
 │       └── utils/           # AppError & helper response JSON
@@ -69,6 +70,7 @@ fp-pweb/
 
 2. **Konfigurasi Environment NeonDB**:
    - Salin `server/.env.example` menjadi `server/.env` lalu isi `DATABASE_URL` (pooled) dan `DIRECT_URL` (direct) dari NeonDB.
+   - Opsional (fitur D): isi `DISCORD_WEBHOOK_URL` untuk overdue reminder. Jika kosong, pengingat hanya ditulis ke log server. Atur jadwal lewat `REMINDER_CRON` / `REMINDER_TZ`.
    - Opsional: salin `client/.env.example` menjadi `client/.env` (default `/api` menggunakan proxy Vite saat development).
 
 3. **Generate Prisma Client, Migrasi, dan Seed**:
@@ -112,10 +114,54 @@ _(Tambahkan screenshot halaman daftar, detail, formulir, dan dashboard monitorin
 
 ---
 
-## 8. Dokumentasi Teknis Modul
+## 8. Keamanan, Otomasi & Dashboard (Anggota D)
 
-- [`docs/state-machine.md`](docs/state-machine.md) — status, matriks transisi, dan tabel tindakan yang diizinkan per status (modul C).
-- [`docs/schema-proposal-c.md`](docs/schema-proposal-c.md) — catatan schema ter-merge dan pseudocode transaksi modul C.
-- [`docs/api-contract-peminjaman.md`](docs/api-contract-peminjaman.md) — endpoint, query param, format respons, dan kode error modul peminjaman (modul C → A).
-- [`docs/test-plan.md`](docs/test-plan.md) — skenario uji positive/negative dan format bukti.
+### 8.1 Autentikasi & Otorisasi
 
+- Login JWT (`POST /api/auth/login`), role `ADMIN` / `USER`, middleware `requireAuth` + `requireRole('ADMIN')` di server.
+- Protected route `ProtectedRoute` (login) dan `AdminRoute` (khusus admin) di React Router; menu admin disembunyikan untuk `USER`.
+
+### 8.2 Audit Trail
+
+- Helper `logAudit(tx, { userId?, aksi, entitas, entitasId, dataSebelum?, dataSesudah?, alasan? })`
+  dipanggil **di dalam** `prisma.$transaction` modul A/B/C sehingga ikut rollback bila transaksi gagal.
+  `userId` opsional (`null`) untuk aksi sistem seperti cron.
+- Halaman `/admin/audit` (GET `/api/audit-log`): search, filter entitas, sort, pagination, detail JSON before/after.
+
+### 8.3 Dashboard Monitoring
+
+- GET `/api/dashboard/ringkasan` menghitung **seluruh data** dengan query agregat (`count` per status, `_count` per kategori),
+  bukan hanya halaman yang tampil.
+- Halaman `/admin` menampilkan total peminjaman/alat/kategori, peminjaman per status, status unit, dan alat per kategori,
+  dengan **auto-refresh polling** (`useEffect` + `setInterval`, 15 detik) serta tombol muat ulang.
+
+### 8.4 Trust Score & Auto-Approve (P1)
+
+- Skor dihitung dari seluruh riwayat pengembalian: dasar 70, +8 per pengembalian tepat waktu,
+  −10 per peminjaman terlambat, −2 per hari terlambat, −5 per pengajuan ditolak (rentang 0–100).
+- Auto-approve hanya jika skor ≥ 80, tidak ada pinjaman terlambat, semua item bertanda `bolehAutoApprove`,
+  total item ≤ 3, dan stok cukup.
+- Fungsi untuk modul lain: `recomputeTrustScore(tx, userId)` (panggil saat pengembalian) dan
+  `evaluateAutoApprove(tx, { userId, items })`.
+- Halaman `/admin/trust` menampilkan skor, rincian riwayat, dan tombol hitung ulang.
+
+### 8.5 Automated Overdue Reminder (P1)
+
+- Job `node-cron` harian (`REMINDER_CRON`, default `0 8 * * *` WIB) mencari peminjaman `DISETUJUI`
+  yang melewati `tanggalKembali`, lalu mengirim ringkasan ke Discord webhook atau log server.
+- Setiap eksekusi dicatat sebagai `REMINDER_OVERDUE_DIJALANKAN` di audit log (userId `null`).
+- Untuk demo tanpa menunggu jadwal: buka `/admin/reminder` lalu klik **Jalankan Sekarang**
+  (atau `POST /api/reminder/jalankan`). Daftar terlambat: `GET /api/reminder/terlambat`.
+>>>>>>> main
+
+---
+
+## 9. Operasional Admin & Transaksi Peminjaman (Anggota C)
+
+- **State Machine & Aturan Bisnis**: [`docs/state-machine.md`](docs/state-machine.md) (`DIAJUKAN` → `DISETUJUI` / `DITOLAK`, `DISETUJUI` → `DIKEMBALIKAN`).
+- **Transaksi Atomik (`prisma.$transaction`)**:
+  - `POST /api/peminjaman/:id/setujui`: klaim status `DIAJUKAN` → kurangi stok semua item via `stok.service.ts` (rollback seluruh perubahan bila 1 item kurang) → tulis `AuditLog`.
+  - `POST /api/peminjaman/:id/tolak`: klaim status `DIAJUKAN` → simpan `alasanTolak` → tulis `AuditLog` → hitung ulang `trustScore`.
+  - `POST /api/peminjaman/:id/kembalikan`: klaim status `DISETUJUI` → tambah stok via `stok.service.ts` → tulis `AuditLog` → hitung ulang `trustScore`.
+- **UI Admin**: `/admin/peminjaman` (search, filter status dari `/api/dropdown/status-peminjaman`, sort, pagination) dan `/admin/peminjaman/:id` (detail item + stok real-time, aksi persetujuan/penolakan/pengembalian, riwayat audit).
+- **Rencana Uji**: [`docs/test-plan.md`](docs/test-plan.md).

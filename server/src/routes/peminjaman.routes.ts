@@ -1,22 +1,26 @@
 import { Router } from 'express';
 import {
-  approvePeminjamanHandler,
-  detailPeminjamanHandler,
-  listPeminjamanHandler,
-  rejectPeminjamanHandler,
-  returnPeminjamanHandler,
+  cekKetersediaanJadwalHandler,
+  createPeminjamanHandler,
+  deletePeminjamanHandler,
+  getPeminjamanHandler,
+  listJadwalAlatHandler,
+  listPeminjamanSayaHandler,
+  updatePeminjamanHandler,
 } from '../controllers/peminjaman.controller.js';
-import { requireAuth, requireRole } from '../middlewares/auth.middleware.js';
+import { requireAuth } from '../middlewares/auth.middleware.js';
 
-export const peminjamanRouter = Router();
+export const peminjamanUserRouter = Router();
 
-peminjamanRouter.use(requireAuth);
+// Semua endpoint peminjaman butuh login.
+peminjamanUserRouter.use(requireAuth);
 
-peminjamanRouter.get('/', requireRole('ADMIN'), listPeminjamanHandler);
+// Rute statis HARUS didaftarkan sebelum `/:id` agar tidak tertangkap sebagai parameter id.
+peminjamanUserRouter.get('/saya', listPeminjamanSayaHandler);
+peminjamanUserRouter.get('/ketersediaan', cekKetersediaanJadwalHandler);
+peminjamanUserRouter.get('/jadwal', listJadwalAlatHandler);
 
-// Detail boleh diakses ADMIN atau pemilik pengajuan (dicek di service).
-peminjamanRouter.get('/:id', detailPeminjamanHandler);
-
-peminjamanRouter.post('/:id/approve', requireRole('ADMIN'), approvePeminjamanHandler);
-peminjamanRouter.post('/:id/reject', requireRole('ADMIN'), rejectPeminjamanHandler);
-peminjamanRouter.post('/:id/return', requireRole('ADMIN'), returnPeminjamanHandler);
+peminjamanUserRouter.post('/', createPeminjamanHandler);
+peminjamanUserRouter.get('/:id', getPeminjamanHandler);
+peminjamanUserRouter.put('/:id', updatePeminjamanHandler);
+peminjamanUserRouter.delete('/:id', deletePeminjamanHandler);

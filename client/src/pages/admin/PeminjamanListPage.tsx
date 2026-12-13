@@ -1,30 +1,25 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import type { PaginatedResponse, Peminjaman, SelectOption, StatusPeminjaman } from '@fp-pweb/shared';
 import { Badge, Button, Input, Select, Typography } from '@/components/atoms';
 import { EmptyState, ErrorBanner, LoadingState, StatusPill } from '@/components/molecules';
-import { Navbar } from '@/components/organisms';
-import { MainLayout } from '@/components/templates';
-import { useHealth } from '@/hooks/useHealth';
-import { ApiClientError } from '@/lib/apiClient';
+import { AppShell } from '@/components/templates/AppShell';
+import { useDebounce } from '@/hooks/useDebounce';
+import { getErrorMessage } from '@/lib/formErrors';
 import { formatDate } from '@/lib/format';
-import {
-  PEMINJAMAN_STATUS_OPTIONS,
-  getDisplayStatus,
-} from '@/lib/peminjamanStatus';
+import { formatKodePeminjaman, getDisplayStatus } from '@/lib/peminjamanStatus';
+import { dropdownService } from '@/services/dropdown.service';
 import { peminjamanService } from '@/services/peminjaman.service';
-import type {
-  PeminjamanListResponse,
-  PeminjamanSortBy,
-  PeminjamanStatus,
-} from '@/types/peminjaman.types';
+import type { PeminjamanSortBy } from '@/types/peminjaman.types';
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 10;
 
 const SORT_OPTIONS = [
   { value: 'createdAt:desc', label: 'Terbaru diajukan' },
   { value: 'createdAt:asc', label: 'Terlama diajukan' },
   { value: 'tanggalPinjam:asc', label: 'Tanggal pinjam terdekat' },
-  { value: 'peminjamNama:asc', label: 'Nama peminjam (A–Z)' },
+  { value: 'tanggalKembali:asc', label: 'Tenggat kembali terdekat' },
+  { value: 'status:asc', label: 'Status (A–Z)' },
 ] as const;
 
 function parseSort(value: string): { sortBy: PeminjamanSortBy; sortOrder: 'asc' | 'desc' } {
@@ -36,27 +31,38 @@ function parseSort(value: string): { sortBy: PeminjamanSortBy; sortOrder: 'asc' 
 }
 
 export function PeminjamanListPage() {
-  const healthQuery = useHealth();
-
   const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<PeminjamanStatus | 'ALL'>('ALL');
+  const search = useDebounce(searchInput.trim(), 300);
+
+  const [status, setStatus] = useState<StatusPeminjaman | 'ALL'>('ALL');
+  const [statusOptions, setStatusOptions] = useState<SelectOption[]>([]);
   const [sortValue, setSortValue] = useState<string>(SORT_OPTIONS[0].value);
   const [page, setPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
 
-  const [data, setData] = useState<PeminjamanListResponse | null>(null);
+  const [data, setData] = useState<PaginatedResponse<Peminjaman> | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Debounce pencarian supaya tidak memanggil service tiap ketukan tombol.
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setSearch(searchInput.trim());
-      setPage(1);
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [searchInput]);
+    let active = true;
+    dropdownService
+      .statusPeminjaman()
+      .then((options) => {
+        if (active) setStatusOptions(options);
+      })
+      .catch(() => {
+        // Dropdown gagal tidak memblokir halaman daftar; user tetap bisa melihat semua status.
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search]);
 
   useEffect(() => {
     let active = true;
@@ -71,10 +77,7 @@ export function PeminjamanListPage() {
         if (active) setData(result);
       })
       .catch((err: unknown) => {
-        if (!active) return;
-        setError(
-          err instanceof ApiClientError ? err.message : 'Gagal memuat daftar pengajuan.',
-        );
+        if (active) setError(getErrorMessage(err));
       })
       .finally(() => {
         if (active) setIsLoading(false);
@@ -87,60 +90,56 @@ export function PeminjamanListPage() {
 
   const pagination = data?.pagination;
   const isFiltered = Boolean(search) || status !== 'ALL';
-  const startRow = pagination && pagination.total > 0 ? (pagination.page - 1) * pagination.limit + 1 : 0;
+  const startRow =
+    pagination && pagination.total > 0 ? (pagination.page - 1) * pagination.limit + 1 : 0;
   const endRow = pagination ? Math.min(pagination.page * pagination.limit, pagination.total) : 0;
 
   return (
-    <MainLayout
-      header={
-        <Navbar
-          health={healthQuery.data}
-          isHealthLoading={healthQuery.isLoading}
-          isHealthError={healthQuery.isError}
-        />
-      }
-    >
+    <AppShell>
       <div className="space-y-6">
         <header className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="neutral">Modul C · Transaksi</Badge>
-            <Badge tone="warning">Data contoh (mock)</Badge>
-          </div>
+          <Badge tone="neutral">Operasional Admin · Peminjaman</Badge>
           <Typography variant="h1">Pengajuan Peminjaman</Typography>
           <Typography variant="muted" className="max-w-2xl">
-            Daftar pengajuan dari seluruh user. Setujui, tolak, atau catat pengembalian dari
-            halaman detail. Stok dan audit log hanya berubah lewat aksi di halaman detail.
+            Daftar pengajuan dari seluruh peminjam. Setujui, tolak, atau catat pengembalian dari
+            halaman detail agar stok alat dan audit log diperbarui dalam satu transaksi.
           </Typography>
         </header>
 
         <section className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/40 p-4">
           <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto]">
             <div>
-              <label htmlFor="search" className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate-500">
+              <label
+                htmlFor="search"
+                className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate-500"
+              >
                 Cari
               </label>
               <Input
                 id="search"
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
-                placeholder="Kode pengajuan, nama, atau email peminjam"
+                placeholder="Nama peminjam, email, keperluan, atau kode verifikasi"
               />
             </div>
             <div>
-              <label htmlFor="status" className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate-500">
+              <label
+                htmlFor="status"
+                className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate-500"
+              >
                 Status
               </label>
               <Select
                 id="status"
                 value={status}
                 onChange={(event) => {
-                  setStatus(event.target.value as PeminjamanStatus | 'ALL');
+                  setStatus(event.target.value as StatusPeminjaman | 'ALL');
                   setPage(1);
                 }}
                 className="sm:w-44"
               >
                 <option value="ALL">Semua status</option>
-                {PEMINJAMAN_STATUS_OPTIONS.map((option) => (
+                {statusOptions.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
@@ -148,7 +147,10 @@ export function PeminjamanListPage() {
               </Select>
             </div>
             <div>
-              <label htmlFor="sort" className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate-500">
+              <label
+                htmlFor="sort"
+                className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate-500"
+              >
                 Urutkan
               </label>
               <Select
@@ -176,7 +178,6 @@ export function PeminjamanListPage() {
                 size="sm"
                 onClick={() => {
                   setSearchInput('');
-                  setSearch('');
                   setStatus('ALL');
                   setPage(1);
                 }}
@@ -216,7 +217,6 @@ export function PeminjamanListPage() {
                   size="sm"
                   onClick={() => {
                     setSearchInput('');
-                    setSearch('');
                     setStatus('ALL');
                     setPage(1);
                   }}
@@ -232,18 +232,33 @@ export function PeminjamanListPage() {
               <table className="w-full min-w-[720px] text-left text-sm">
                 <thead className="bg-slate-900/80 text-xs uppercase tracking-wide text-slate-500">
                   <tr>
-                    <th scope="col" className="px-4 py-3 font-medium">Pengajuan</th>
-                    <th scope="col" className="px-4 py-3 font-medium">Peminjam</th>
-                    <th scope="col" className="px-4 py-3 font-medium">Status</th>
-                    <th scope="col" className="px-4 py-3 font-medium">Pinjam</th>
-                    <th scope="col" className="px-4 py-3 font-medium">Kembali</th>
-                    <th scope="col" className="px-4 py-3 font-medium">Item</th>
-                    <th scope="col" className="px-4 py-3 text-right font-medium">Aksi</th>
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      Pengajuan
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      Peminjam
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      Status
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      Pinjam
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      Kembali
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      Item
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">
+                      Aksi
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.items.map((row) => {
                     const display = getDisplayStatus(row.status, row.tanggalKembali);
+                    const totalUnit = row.detail.reduce((sum, item) => sum + item.jumlah, 0);
                     return (
                       <tr
                         key={row.id}
@@ -254,7 +269,7 @@ export function PeminjamanListPage() {
                             to={`/admin/peminjaman/${row.id}`}
                             className="font-mono text-xs text-indigo-400 hover:text-indigo-300"
                           >
-                            {row.kode}
+                            {formatKodePeminjaman(row)}
                           </Link>
                           <Typography variant="caption" as="p" className="mt-0.5">
                             Diajukan {formatDate(row.createdAt)}
@@ -262,10 +277,10 @@ export function PeminjamanListPage() {
                         </td>
                         <td className="px-4 py-3">
                           <Typography variant="body" as="p" className="font-medium">
-                            {row.peminjamNama}
+                            {row.user?.name ?? row.userId}
                           </Typography>
                           <Typography variant="caption" as="p">
-                            {row.peminjamEmail}
+                            {row.user?.email ?? '—'}
                           </Typography>
                         </td>
                         <td className="px-4 py-3">
@@ -276,7 +291,7 @@ export function PeminjamanListPage() {
                           {formatDate(row.tanggalKembali)}
                         </td>
                         <td className="px-4 py-3 text-slate-300">
-                          {row.jumlahItem} jenis · {row.totalUnit} unit
+                          {row.detail.length} jenis · {totalUnit} unit
                         </td>
                         <td className="px-4 py-3 text-right">
                           <Link
@@ -325,6 +340,6 @@ export function PeminjamanListPage() {
           </div>
         )}
       </div>
-    </MainLayout>
+    </AppShell>
   );
 }

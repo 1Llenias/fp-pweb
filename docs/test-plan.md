@@ -27,7 +27,7 @@ Setiap skenario harus punya bukti yang bisa ditunjukkan saat demo. Format bukti 
 | --- | --- |
 | **Tujuan** | Membuktikan approve mengubah stok + status + audit log dalam satu transaksi |
 | **Prasyarat** | Pengajuan `PJM-...` berstatus `DIAJUKAN` dengan 2 item; `stokTersedia` awal dicatat |
-| **Langkah** | 1) Catat stok awal tiap alat. 2) Login admin. 3) `POST /api/peminjaman/:id/approve`. 4) Baca respons. 5) Cek DB + `AuditLog`. |
+| **Langkah** | 1) Catat stok awal tiap alat. 2) Login admin. 3) `POST /api/peminjaman/:id/setujui`. 4) Baca respons. 5) Cek DB + `AuditLog`. |
 | **Hasil yang diharapkan** | `200`; `status` = `DISETUJUI`; `stokTersedia` tiap alat turun tepat sebesar `jumlah`; `diprosesOlehId` & `diprosesPada` terisi; muncul 1 baris `AuditLog` dengan `aksi = PEMINJAMAN_DISETUJUI`; pengajuan hilang dari filter `DIAJUKAN`. |
 | **Negative yang dicek sekaligus** | Request yang sama tanpa token → `401`. Login sebagai `USER` → `403`. |
 
@@ -37,7 +37,7 @@ Setiap skenario harus punya bukti yang bisa ditunjukkan saat demo. Format bukti 
 | --- | --- |
 | **Tujuan** | Membuktikan transaksi **tidak setengah jalan** ketika satu item gagal |
 | **Prasyarat** | Pengajuan `DIAJUKAN` berisi item X (stok cukup) dan item Y (stok sengaja diturunkan jadi 0 lewat Prisma Studio sebelum uji) |
-| **Langkah** | 1) Catat stok X dan Y. 2) `POST .../approve`. 3) Baca error. 4) Cek stok X, status, dan `AuditLog`. |
+| **Langkah** | 1) Catat stok X dan Y. 2) `POST .../setujui`. 3) Baca error. 4) Cek stok X, status, dan `AuditLog`. |
 | **Hasil yang diharapkan** | `409 INSUFFICIENT_STOCK` dengan `details.alatId` = Y; **stok X tidak berubah**; status tetap `DIAJUKAN`; **tidak ada** `AuditLog` baru. Ini bukti rollback. |
 | **Bukti kunci** | Screenshot stok X sebelum/sesudah + respons 409. Kalau stok X ikut turun, transaksi salah. |
 
@@ -47,7 +47,7 @@ Setiap skenario harus punya bukti yang bisa ditunjukkan saat demo. Format bukti 
 | --- | --- |
 | **Tujuan** | Membuktikan approve ganda tidak memotong stok dua kali |
 | **Prasyarat** | Pengajuan `DIAJUKAN` dengan stok cukup |
-| **Langkah** | 1) Catat stok. 2) Kirim `POST .../approve` dua kali berurutan. 3) (Opsional) Kirim dua request paralel dengan `curl` + `&`. 4) Cek stok & `AuditLog`. |
+| **Langkah** | 1) Catat stok. 2) Kirim `POST .../setujui` dua kali berurutan. 3) (Opsional) Kirim dua request paralel dengan `curl` + `&`. 4) Cek stok & `AuditLog`. |
 | **Hasil yang diharapkan** | Request 1 → `200`. Request 2 → `409 INVALID_STATUS_TRANSITION`. Stok turun **sekali**. `AuditLog` hanya 1 baris. |
 | **Catatan** | Uji ini juga relevan untuk tombol UI: klik "Setujui" dua kali cepat (double click) harus menghasilkan satu aksi saja. |
 
@@ -55,10 +55,10 @@ Setiap skenario harus punya bukti yang bisa ditunjukkan saat demo. Format bukti 
 
 | ID | Kasus | Langkah | Ekspektasi |
 | --- | --- | --- | --- |
-| T-C4 | Tolak tanpa alasan | `POST .../reject` body `{}` | `400 REJECTION_REASON_REQUIRED`, status tidak berubah |
-| T-C5 | Tolak pengajuan yang sudah disetujui | `reject` pada status `DISETUJUI` | `409 INVALID_STATUS_TRANSITION` |
-| T-C6 | Kembalikan pengajuan yang belum disetujui | `return` pada status `DIAJUKAN` | `409`, stok tidak naik |
-| T-C7 | Kembalikan dua kali | `return` dua kali | `200` lalu `409`; stok naik **sekali** |
+| T-C4 | Tolak tanpa alasan | `POST .../tolak` body `{}` | `400 VALIDATION_ERROR` (`details.alasanTolak`), status tidak berubah |
+| T-C5 | Tolak pengajuan yang sudah disetujui | `POST .../tolak` pada status `DISETUJUI` | `409 INVALID_STATUS_TRANSITION` |
+| T-C6 | Kembalikan pengajuan yang belum disetujui | `POST .../kembalikan` pada status `DIAJUKAN` | `409 INVALID_STATUS_TRANSITION`, stok tidak naik |
+| T-C7 | Kembalikan dua kali | `POST .../kembalikan` dua kali | `200` lalu `409 INVALID_STATUS_TRANSITION`; stok naik **sekali** |
 | T-C8 | User membuka pengajuan orang lain | Login user B, `GET /api/peminjaman/:id` milik user A | `403 FORBIDDEN` |
 | T-C9 | ID tidak ada | `GET /api/peminjaman/ngawur` | `404 NOT_FOUND` |
 | T-C10 | Token kedaluwarsa/rusak | Header `Bearer abc` | `401 INVALID_TOKEN`, UI redirect ke `/login` |

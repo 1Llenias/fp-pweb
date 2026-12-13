@@ -34,9 +34,9 @@ stateDiagram-v2
 
 | Aksi | Endpoint | Dari | Ke | Aktor | Prasyarat | Efek database |
 | --- | --- | --- | --- | --- | --- | --- |
-| Setujui | `POST /api/peminjaman/:id/approve` | `DIAJUKAN` | `DISETUJUI` | ADMIN | stok cukup | `stokTersedia -= jumlah`, `diprosesOlehId`, `diprosesPada`, `AuditLog` |
-| Tolak | `POST /api/peminjaman/:id/reject` | `DIAJUKAN` | `DITOLAK` | ADMIN | `alasan` ≥ 5 karakter | `alasanTolak`, `diprosesOlehId`, `diprosesPada`, `AuditLog` |
-| Catat kembali | `POST /api/peminjaman/:id/return` | `DISETUJUI` / `TERLAMBAT` | `DIKEMBALIKAN` | ADMIN | — | `stokTersedia += jumlah`, `dikembalikanPada`, `AuditLog` |
+| Setujui | `POST /api/peminjaman/:id/setujui` | `DIAJUKAN` | `DISETUJUI` | ADMIN | stok cukup | `stokTersedia -= jumlah`, `diprosesOlehId`, `diprosesPada`, `AuditLog` |
+| Tolak | `POST /api/peminjaman/:id/tolak` | `DIAJUKAN` | `DITOLAK` | ADMIN | `alasanTolak` ≥ 5 karakter | `alasanTolak`, `diprosesOlehId`, `diprosesPada`, `AuditLog`, `trustScore` |
+| Catat kembali | `POST /api/peminjaman/:id/kembalikan` | `DISETUJUI` / `TERLAMBAT` | `DIKEMBALIKAN` | ADMIN | — | `stokTersedia += jumlah`, `dikembalikanPada`, `AuditLog`, `trustScore` |
 
 Transisi lain → `409 INVALID_STATUS_TRANSITION`. Contoh yang harus ditolak: approve dua kali, tolak pengajuan yang sudah disetujui, kembalikan pengajuan yang masih `DIAJUKAN`.
 

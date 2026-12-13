@@ -1,61 +1,61 @@
+import {
+  STATUS_PEMINJAMAN_LABEL,
+  isOverdue,
+  type StatusPeminjaman,
+} from '@fp-pweb/shared';
 import type { StatusTone } from '@/types/common.types';
-import { STATUS_PEMINJAMAN_LABEL } from '@fp-pweb/shared';
-import { isPastDate } from '@/lib/format';
-import type {
-  PeminjamanAction,
-  PeminjamanDisplayStatus,
-  PeminjamanStatus,
-} from '@/types/peminjaman.types';
+import type { PeminjamanAction, PeminjamanDisplayStatus } from '@/types/peminjaman.types';
 
-export const PEMINJAMAN_STATUS_LABEL: Record<PeminjamanStatus, string> = STATUS_PEMINJAMAN_LABEL;
-
-export const PEMINJAMAN_STATUS_TONE: Record<PeminjamanStatus, StatusTone> = {
+export const PEMINJAMAN_STATUS_TONE: Record<StatusPeminjaman, StatusTone> = {
   DIAJUKAN: 'warning',
   DISETUJUI: 'success',
   DIKEMBALIKAN: 'neutral',
   DITOLAK: 'danger',
 };
 
-export const PEMINJAMAN_STATUS_OPTIONS: Array<{ value: PeminjamanStatus; label: string }> = (
-  Object.keys(PEMINJAMAN_STATUS_LABEL) as PeminjamanStatus[]
-).map((value) => ({ value, label: PEMINJAMAN_STATUS_LABEL[value] }));
-
 export const PEMINJAMAN_ACTION_LABEL: Record<PeminjamanAction, string> = {
-  approve: 'Setujui',
-  reject: 'Tolak',
-  return: 'Catat Pengembalian',
+  setujui: 'Setujui',
+  tolak: 'Tolak',
+  kembalikan: 'Catat Pengembalian',
 };
 
-/** Transisi yang sah, harus identik dengan docs/state-machine.md */
 export const PEMINJAMAN_TRANSITIONS: Record<
   PeminjamanAction,
-  { from: PeminjamanStatus; to: PeminjamanStatus }
+  { from: StatusPeminjaman; to: StatusPeminjaman }
 > = {
-  approve: { from: 'DIAJUKAN', to: 'DISETUJUI' },
-  reject: { from: 'DIAJUKAN', to: 'DITOLAK' },
-  return: { from: 'DISETUJUI', to: 'DIKEMBALIKAN' },
+  setujui: { from: 'DIAJUKAN', to: 'DISETUJUI' },
+  tolak: { from: 'DIAJUKAN', to: 'DITOLAK' },
+  kembalikan: { from: 'DISETUJUI', to: 'DIKEMBALIKAN' },
 };
 
-export function canPerform(status: PeminjamanStatus, action: PeminjamanAction): boolean {
+export function canPerform(status: StatusPeminjaman, action: PeminjamanAction): boolean {
   return PEMINJAMAN_TRANSITIONS[action].from === status;
 }
 
-export function getAllowedActions(status: PeminjamanStatus): PeminjamanAction[] {
+export function getAllowedActions(status: StatusPeminjaman): PeminjamanAction[] {
   return (Object.keys(PEMINJAMAN_TRANSITIONS) as PeminjamanAction[]).filter((action) =>
     canPerform(status, action),
   );
 }
 
-/**
- * Status DISETUJUI yang lewat tenggat ditampilkan sebagai "Terlambat".
- * Nilai ini turunan, tidak pernah disimpan di database.
- */
+export function formatKodePeminjaman(peminjaman: Pick<{ id: string; createdAt: string }, 'id' | 'createdAt'>): string {
+  const date = new Date(peminjaman.createdAt);
+  const tanggal = Number.isNaN(date.getTime())
+    ? '00000000'
+    : [
+        date.getUTCFullYear(),
+        String(date.getUTCMonth() + 1).padStart(2, '0'),
+        String(date.getUTCDate()).padStart(2, '0'),
+      ].join('');
+  return `PJM-${tanggal}-${peminjaman.id.slice(-4).toUpperCase()}`;
+}
+
 export function getDisplayStatus(
-  status: PeminjamanStatus,
+  status: StatusPeminjaman,
   tanggalKembali: string,
 ): PeminjamanDisplayStatus {
-  if (status === 'DISETUJUI' && isPastDate(tanggalKembali)) {
+  if (isOverdue(status, tanggalKembali)) {
     return { label: 'Terlambat', tone: 'danger' };
   }
-  return { label: PEMINJAMAN_STATUS_LABEL[status], tone: PEMINJAMAN_STATUS_TONE[status] };
+  return { label: STATUS_PEMINJAMAN_LABEL[status], tone: PEMINJAMAN_STATUS_TONE[status] };
 }
