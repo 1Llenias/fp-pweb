@@ -6,12 +6,18 @@ import { useAuth } from '@/context/AuthContext';
 import { cn } from '@/lib/cn';
 
 // Menu navigasi: satu baris per menu.
-const NAV_ITEMS: Array<{ to: string; label: string }> = [
+const NAV_ITEMS: Array<{ to: string; label: string; adminOnly?: boolean }> = [
   // --- A: Katalog ---
   { to: '/kategori', label: 'Kategori' },
+  { to: '/alat', label: 'Alat' },
   // --- B: Pengajuan ---
   // --- C: Operasional Admin ---
+  { to: '/admin/peminjaman', label: 'Pengajuan', adminOnly: true },
   // --- D: Dashboard & Audit ---
+  { to: '/admin', label: 'Dashboard', adminOnly: true },
+  { to: '/admin/audit', label: 'Audit', adminOnly: true },
+  { to: '/admin/trust', label: 'Trust', adminOnly: true },
+  { to: '/admin/reminder', label: 'Reminder', adminOnly: true },
 ];
 
 export interface NavbarProps {
@@ -57,10 +63,11 @@ export function Navbar({ health, isHealthLoading, isHealthError }: NavbarProps) 
         
         {user && (
           <nav className="hidden items-center gap-1 sm:flex">
-            {NAV_ITEMS.map((item) => (
+            {NAV_ITEMS.filter((item) => !item.adminOnly || user.role === 'ADMIN').map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
+                end={item.to === '/admin'}
                 className={({ isActive }) =>
                   cn(
                     'rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
@@ -77,6 +84,14 @@ export function Navbar({ health, isHealthLoading, isHealthError }: NavbarProps) 
         )}
 
         <div className="flex items-center gap-2 sm:gap-3">
+          {user?.role === 'ADMIN' && (
+            <Link
+              to="/admin/peminjaman"
+              className="text-xs font-medium text-slate-300 hover:text-white sm:text-sm"
+            >
+              Pengajuan
+            </Link>
+          )}
           <StatusPill label={pill.label} tone={pill.tone} />
           {user && (
             <div className="hidden items-center gap-2 sm:flex">

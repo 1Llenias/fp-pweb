@@ -1,5 +1,6 @@
 import { createApp } from './app.js';
 import { env } from './config/env.js';
+import { startReminderJob } from './jobs/reminder.job.js';
 import { prisma } from './lib/prisma.js';
 
 const app = createApp();
@@ -7,6 +8,8 @@ const app = createApp();
 const server = app.listen(env.PORT, () => {
   console.log(`Express API running on http://localhost:${env.PORT} (${env.NODE_ENV})`);
 });
+
+startReminderJob();
 
 async function shutdown(signal: string) {
   console.log(`\nReceived ${signal}. Shutting down gracefully...`);

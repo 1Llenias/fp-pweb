@@ -1,5 +1,5 @@
-import { StatusUnit } from '@prisma/client';
-import type { SelectOption } from '@fp-pweb/shared';
+import { StatusPeminjaman, StatusUnit } from '@prisma/client';
+import { STATUS_PEMINJAMAN_LABEL, type SelectOption } from '@fp-pweb/shared';
 import { prisma } from '../lib/prisma.js';
 import type { AlatFilter } from '../validators/alat.schema.js';
 
@@ -23,6 +23,13 @@ export function getStatusUnitOptions(): SelectOption[] {
   return Object.values(StatusUnit).map((status) => ({
     value: status,
     label: STATUS_UNIT_LABEL[status],
+  }));
+}
+
+export function getStatusPeminjamanOptions(): SelectOption[] {
+  return Object.values(StatusPeminjaman).map((status) => ({
+    value: status,
+    label: STATUS_PEMINJAMAN_LABEL[status],
   }));
 }
 

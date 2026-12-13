@@ -1,0 +1,177 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { useNavigate, useParams } from 'react-router';
+import type { Alat } from '@fp-pweb/shared';
+import { Badge, Button, Typography } from '@/components/atoms';
+import { EmptyState, ErrorBanner, LoadingState } from '@/components/molecules';
+import { AppShell } from '@/components/templates/AppShell';
+import { useAuth } from '@/context/AuthContext';
+import { getErrorMessage } from '@/lib/formErrors';
+import { formatRupiah, formatVoltase } from '@/lib/format';
+import { alatService } from '@/services/alat.service';
+
+function InfoRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-4 py-2.5">
+      <dt className="text-sm text-slate-400">{label}</dt>
+      <dd className="text-right text-sm text-slate-100">{children}</dd>
+    </div>
+  );
+}
+
+// Tautan sudah divalidasi server (hanya http:// atau https://).
+function ExternalLink({ href }: { href: string | null }) {
+  if (!href) return <span className="text-slate-500">Belum ada</span>;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-indigo-300 underline underline-offset-2 hover:text-indigo-200"
+    >
+      Buka tautan
+    </a>
+  );
+}
+
+function CodeBlock({ title, code }: { title: string; code: string }) {
+  return (
+    <div className="space-y-2">
+      <Typography variant="h3">{title}</Typography>
+      <pre className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-950 p-4 text-xs leading-relaxed text-slate-200">
+        {code}
+      </pre>
+    </div>
+  );
+}
+
+export function AlatDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
+
+  const [alat, setAlat] = useState<Alat | undefined>(undefined);
+  const [isLoading, setIsLoading] = useState(Boolean(id));
+  const [error, setError] = useState<string | null>(null);
+
+  // Muat alat berdasarkan parameter :id pada URL.
+  useEffect(() => {
+    if (!id) return undefined;
+
+    let active = true;
+    setIsLoading(true);
+    setError(null);
+
+    alatService
+      .get(id)
+      .then((data) => {
+        if (active) setAlat(data);
+      })
+      .catch((err: unknown) => {
+        if (active) setError(getErrorMessage(err));
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  const kembali = (
+    <Button variant="secondary" size="sm" onClick={() => navigate('/alat')}>
+      Kembali ke daftar
+    </Button>
+  );
+
+  return (
+    <AppShell>
+      {isLoading ? (
+        <LoadingState label="Memuat alat..." />
+      ) : error ? (
+        <ErrorBanner message={error} action={kembali} />
+      ) : !alat ? (
+        <EmptyState
+          title="Alat tidak ditemukan"
+          description="Alat yang Anda cari tidak ada atau sudah dihapus."
+          action={kembali}
+        />
+      ) : (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-2">
+              <Typography variant="h2">{alat.nama}</Typography>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone="neutral">{alat.kategori?.nama ?? 'Tanpa kategori'}</Badge>
+                {alat.lacakUnit && <Badge tone="neutral">Berunit</Badge>}
+                {alat.bolehAutoApprove && <Badge tone="success">Auto-approve</Badge>}
+              </div>
+            </div>
+            <div className="flex gap-2">
+              {kembali}
+              {isAdmin && (
+                <Button size="sm" onClick={() => navigate(`/alat/${alat.id}/edit`)}>
+                  Ubah
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+              <Typography variant="h3">Ketersediaan</Typography>
+              <div className="flex items-end gap-3">
+                <span className="text-4xl font-bold tracking-tight text-white">
+                  {alat.stokTersedia}
+                </span>
+                <span className="pb-1 text-sm text-slate-400">dari {alat.stokTotal} unit</span>
+              </div>
+              <Badge tone={alat.stokTersedia > 0 ? 'success' : 'danger'}>
+                {alat.stokTersedia > 0 ? 'Tersedia' : 'Habis'}
+              </Badge>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+              <Typography variant="h3">Informasi</Typography>
+              <dl className="mt-2 divide-y divide-slate-800">
+                <InfoRow label="Lokasi">{alat.lokasi ?? '-'}</InfoRow>
+                <InfoRow label="Voltase">{formatVoltase(alat.voltage)}</InfoRow>
+                <InfoRow label="Harga ganti">{formatRupiah(alat.hargaGanti)}</InfoRow>
+              </dl>
+            </div>
+          </div>
+
+          <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+            <Typography variant="h3">Deskripsi</Typography>
+            <Typography variant="muted">{alat.deskripsi ?? 'Belum ada deskripsi.'}</Typography>
+          </div>
+
+          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+            <Typography variant="h3">Dokumen</Typography>
+            <dl className="mt-2 divide-y divide-slate-800">
+              <InfoRow label="Diagram pinout">
+                <ExternalLink href={alat.pinoutUrl} />
+              </InfoRow>
+              <InfoRow label="Datasheet">
+                <ExternalLink href={alat.datasheetUrl} />
+              </InfoRow>
+            </dl>
+          </div>
+
+          {(alat.starterCodeArduino || alat.starterCodePlatformio) && (
+            <div className="space-y-5 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+              <Typography variant="h2">Kode awal</Typography>
+              {alat.starterCodeArduino && (
+                <CodeBlock title="Arduino IDE" code={alat.starterCodeArduino} />
+              )}
+              {alat.starterCodePlatformio && (
+                <CodeBlock title="PlatformIO" code={alat.starterCodePlatformio} />
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </AppShell>
+  );
+}
