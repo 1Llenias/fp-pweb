@@ -91,9 +91,12 @@ fp-pweb/
 
 ## 5. Skenario Pengujian
 
-1. **Alur Berhasil**: _(Isi bukti jalannya proses utama melalui antarmuka hingga data tersimpan di NeonDB)_
-2. **Positive Case & Negative Case**: _(Isi skenario valid dan skenario penolakan aturan bisnis / transaksi rollback)_
-3. **Konsistensi Dashboard**: _(Isi bukti bahwa ringkasan dashboard sesuai dengan seluruh data yang memenuhi filter)_
+Rencana uji lengkap dan status verifikasi seluruh 16 skenario (T-C1 s.d. T-C16) ada di [`docs/test-plan.md`](docs/test-plan.md):
+
+1. **Persetujuan Berhasil (Positive + Auth Negative — T-C1)**: [`docs/evidence/T-C1-approve-berhasil.md`](docs/evidence/T-C1-approve-berhasil.md) — `POST /api/peminjaman/:id/setujui` memperbarui status `DISETUJUI`, mengurangi `Alat.stokTersedia`, dan menulis `AuditLog` dalam satu `prisma.$transaction` (serta menolak `401` tanpa token & `403` untuk `USER`).
+2. **Stok Tidak Cukup / Rollback (Negative — T-C2)**: [`docs/evidence/T-C2-stok-tidak-cukup-rollback.md`](docs/evidence/T-C2-stok-tidak-cukup-rollback.md) — salah satu item habis → `409 INSUFFICIENT_STOCK`, stok item lain tidak berubah, status tetap `DIAJUKAN`, dan `AuditLog` kosong.
+3. **Permintaan Berulang / Idempotensi (Negative — T-C3)**: [`docs/evidence/T-C3-approve-ganda-idempotensi.md`](docs/evidence/T-C3-approve-ganda-idempotensi.md) — approve ganda berurutan & paralel menghasilkan `200` lalu `409 INVALID_STATUS_TRANSITION`, stok hanya berkurang 1 kali.
+4. **Skenario Tambahan & Konsistensi Dashboard (T-C4 s.d. T-C16)**: [`docs/evidence/T-C4-T-C16-skenario-tambahan.md`](docs/evidence/T-C4-T-C16-skenario-tambahan.md) — validasi tolak/kembalikan, filter/pagination/sort, validasi Modul B (T-C14/T-C15), dan kesesuaian angka `GET /api/dashboard/ringkasan` dengan `count()` DB (T-C16).
 
 ---
 
@@ -152,7 +155,6 @@ _(Tambahkan screenshot halaman daftar, detail, formulir, dan dashboard monitorin
 - Setiap eksekusi dicatat sebagai `REMINDER_OVERDUE_DIJALANKAN` di audit log (userId `null`).
 - Untuk demo tanpa menunggu jadwal: buka `/admin/reminder` lalu klik **Jalankan Sekarang**
   (atau `POST /api/reminder/jalankan`). Daftar terlambat: `GET /api/reminder/terlambat`.
->>>>>>> main
 
 ---
 
