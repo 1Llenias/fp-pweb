@@ -38,6 +38,53 @@ export function getAllowedActions(status: StatusPeminjaman): PeminjamanAction[] 
   );
 }
 
+export function getTransitionAction(
+  from: StatusPeminjaman,
+  to: StatusPeminjaman,
+): PeminjamanAction | null {
+  if (from === to) return null;
+  const entry = (
+    Object.entries(PEMINJAMAN_TRANSITIONS) as Array<
+      [PeminjamanAction, { from: StatusPeminjaman; to: StatusPeminjaman }]
+    >
+  ).find(([, rule]) => rule.from === from && rule.to === to);
+  return entry ? entry[0] : null;
+}
+
+export interface KanbanColumnConfig {
+  status: StatusPeminjaman;
+  title: string;
+  description: string;
+  tone: StatusTone;
+}
+
+export const KANBAN_COLUMNS: readonly KanbanColumnConfig[] = [
+  {
+    status: 'DIAJUKAN',
+    title: 'Diajukan',
+    description: 'Menunggu persetujuan admin',
+    tone: 'warning',
+  },
+  {
+    status: 'DISETUJUI',
+    title: 'Disetujui',
+    description: 'Alat sedang dipinjam',
+    tone: 'success',
+  },
+  {
+    status: 'DIKEMBALIKAN',
+    title: 'Dikembalikan',
+    description: 'Stok sudah dikembalikan',
+    tone: 'neutral',
+  },
+  {
+    status: 'DITOLAK',
+    title: 'Ditolak',
+    description: 'Pengajuan tidak disetujui',
+    tone: 'danger',
+  },
+];
+
 export function formatKodePeminjaman(peminjaman: Pick<{ id: string; createdAt: string }, 'id' | 'createdAt'>): string {
   const date = new Date(peminjaman.createdAt);
   const tanggal = Number.isNaN(date.getTime())
