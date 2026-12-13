@@ -8,5 +8,5 @@ export const ERR = {
   konflik: 'CONFLICT',
   punyaRelasi: 'HAS_DEPENDENCIES',
   stokKurang: 'INSUFFICIENT_STOCK',
-  transisiStatus: 'INVALID_STATUS_TRANSITION',
+  transisiStatus: 'INVALID_STATUS_TRANSITION'
 } satisfies Record<string, ErrorCode>;

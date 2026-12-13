@@ -25,3 +25,4 @@ apiRouter.use('/audit-log', auditRouter);
 apiRouter.use('/dashboard', dashboardRouter);
 apiRouter.use('/trust', trustRouter);
 apiRouter.use('/reminder', reminderRouter);
+apiRouter.use(unitRouter);
