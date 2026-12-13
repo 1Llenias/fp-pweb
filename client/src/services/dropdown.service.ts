@@ -8,6 +8,8 @@ export const dropdownService = {
 
   statusUnit: () => apiRequest<SelectOption[]>('/dropdown/status-unit'),
 
+  statusPeminjaman: () => apiRequest<SelectOption[]>('/dropdown/status-peminjaman'),
+
   alat: (query: { kategoriId?: string; lacakUnit?: boolean; tersedia?: boolean } = {}) =>
     apiRequest<SelectOption[]>(`/dropdown/alat${buildQueryString({ ...query })}`),
 };

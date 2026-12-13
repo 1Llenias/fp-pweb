@@ -152,3 +152,16 @@ _(Tambahkan screenshot halaman daftar, detail, formulir, dan dashboard monitorin
 - Setiap eksekusi dicatat sebagai `REMINDER_OVERDUE_DIJALANKAN` di audit log (userId `null`).
 - Untuk demo tanpa menunggu jadwal: buka `/admin/reminder` lalu klik **Jalankan Sekarang**
   (atau `POST /api/reminder/jalankan`). Daftar terlambat: `GET /api/reminder/terlambat`.
+>>>>>>> main
+
+---
+
+## 9. Operasional Admin & Transaksi Peminjaman (Anggota C)
+
+- **State Machine & Aturan Bisnis**: [`docs/state-machine.md`](docs/state-machine.md) (`DIAJUKAN` → `DISETUJUI` / `DITOLAK`, `DISETUJUI` → `DIKEMBALIKAN`).
+- **Transaksi Atomik (`prisma.$transaction`)**:
+  - `POST /api/peminjaman/:id/setujui`: klaim status `DIAJUKAN` → kurangi stok semua item via `stok.service.ts` (rollback seluruh perubahan bila 1 item kurang) → tulis `AuditLog`.
+  - `POST /api/peminjaman/:id/tolak`: klaim status `DIAJUKAN` → simpan `alasanTolak` → tulis `AuditLog` → hitung ulang `trustScore`.
+  - `POST /api/peminjaman/:id/kembalikan`: klaim status `DISETUJUI` → tambah stok via `stok.service.ts` → tulis `AuditLog` → hitung ulang `trustScore`.
+- **UI Admin**: `/admin/peminjaman` (search, filter status dari `/api/dropdown/status-peminjaman`, sort, pagination) dan `/admin/peminjaman/:id` (detail item + stok real-time, aksi persetujuan/penolakan/pengembalian, riwayat audit).
+- **Rencana Uji**: [`docs/test-plan.md`](docs/test-plan.md).

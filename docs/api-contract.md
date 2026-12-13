@@ -199,6 +199,7 @@ Respons memuat semua field di atas ditambah `id`, `kategori { id, nama }`, `crea
 |---|---|---|---|
 | GET | `/dropdown/kategori` | USER | `value` = id kategori |
 | GET | `/dropdown/status-unit` | USER | `value` = `READY`, `DIPINJAM`, `MAINTENANCE`, `RUSAK` |
+| GET | `/dropdown/status-peminjaman` | USER | `value` = `DIAJUKAN`, `DISETUJUI`, `DITOLAK`, `DIKEMBALIKAN` |
 | GET | `/dropdown/alat` | USER | Opsional `kategoriId`, `lacakUnit`, `tersedia=true` |
 
 ### 6.3 Peminjaman (B dan C)

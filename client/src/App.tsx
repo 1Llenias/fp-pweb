@@ -13,8 +13,10 @@ import { AlatDetailPage } from '@/pages/alat/AlatDetailPage';
 import { AlatFormPage } from '@/pages/alat/AlatFormPage';
 import { AlatListPage } from '@/pages/alat/AlatListPage';
 import { AuditLogListPage } from '@/pages/admin/AuditLogListPage';
-import { TrustScorePage } from '@/pages/admin/TrustScorePage';
+import { PeminjamanDetailPage } from '@/pages/admin/PeminjamanDetailPage';
+import { PeminjamanListPage } from '@/pages/admin/PeminjamanListPage';
 import { ReminderPage } from '@/pages/admin/ReminderPage';
+import { TrustScorePage } from '@/pages/admin/TrustScorePage';
 
 export function App() {
   return (
@@ -23,7 +25,7 @@ export function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
-          
+
           <Route element={<ProtectedRoute />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/kategori" element={<KategoriListPage />} />
@@ -34,12 +36,16 @@ export function App() {
             <Route path="/alat/:id" element={<AlatDetailPage />} />
             <Route path="/alat/:id/edit" element={<AlatFormPage />} />
           </Route>
+
           <Route element={<AdminRoute />}>
             <Route path="/admin" element={<AdminDashboardPage />} />
+            <Route path="/admin/peminjaman" element={<PeminjamanListPage />} />
+            <Route path="/admin/peminjaman/:id" element={<PeminjamanDetailPage />} />
             <Route path="/admin/audit" element={<AuditLogListPage />} />
             <Route path="/admin/trust" element={<TrustScorePage />} />
             <Route path="/admin/reminder" element={<ReminderPage />} />
           </Route>
+
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </AuthProvider>

@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import {
   getAlatOptions,
   getKategoriOptions,
+  getStatusPeminjamanOptions,
   getStatusUnitOptions,
 } from '../services/dropdown.service.js';
 import { sendSuccess } from '../utils/response.js';
@@ -13,6 +14,10 @@ export async function kategoriOptionsHandler(_req: Request, res: Response) {
 
 export function statusUnitOptionsHandler(_req: Request, res: Response) {
   return sendSuccess(res, getStatusUnitOptions());
+}
+
+export function statusPeminjamanOptionsHandler(_req: Request, res: Response) {
+  return sendSuccess(res, getStatusPeminjamanOptions());
 }
 
 // Opsional: ?kategoriId=..., ?tersedia=true (hanya alat yang stoknya ada)
