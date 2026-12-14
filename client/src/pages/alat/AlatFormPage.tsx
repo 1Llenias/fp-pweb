@@ -12,7 +12,7 @@ import { EMPTY_ALAT_FORM, dariAlat, toPayload, type AlatFormState } from './alat
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+    <section className="space-y-4 rounded-xl border border-sky-100 bg-white shadow-[0_12px_28px_-14px_rgba(20,98,216,0.16)] p-5">
       <Typography variant="h3">{title}</Typography>
       {children}
     </section>
@@ -31,14 +31,14 @@ interface CheckboxFieldProps {
 function CheckboxField({ id, label, hint, checked, disabled, onChange }: CheckboxFieldProps) {
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="flex items-center gap-2 text-sm font-medium text-slate-200">
+      <label htmlFor={id} className="flex items-center gap-2 text-sm font-medium text-slate-700">
         <input
           id={id}
           type="checkbox"
           checked={checked}
           disabled={disabled}
           onChange={(event) => onChange(event.target.checked)}
-          className="h-4 w-4 rounded border-slate-600 bg-slate-900 accent-indigo-500"
+          className="h-4 w-4 rounded border-slate-300 bg-white accent-indigo-500"
         />
         {label}
       </label>
@@ -241,7 +241,7 @@ export function AlatFormPage() {
                 onChange={ubahLacakUnit}
               />
               {fieldErrors.lacakUnit && (
-                <Typography variant="caption" as="p" className="text-rose-400">
+                <Typography variant="caption" as="p" className="text-rose-600">
                   {fieldErrors.lacakUnit}
                 </Typography>
               )}

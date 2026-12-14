@@ -128,14 +128,14 @@ export function KategoriListPage() {
         {flash && (
           <div
             role="status"
-            className="flex items-start gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-sm text-emerald-300"
+            className="flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-700"
           >
             <span className="flex-1 leading-relaxed">{flash}</span>
             <button
               type="button"
               onClick={() => setFlash(null)}
               aria-label="Tutup"
-              className="rounded px-1 text-emerald-300/70 transition-colors hover:text-emerald-200"
+              className="rounded px-1 text-emerald-600/80 transition-colors hover:text-emerald-800"
             >
               &times;
             </button>
@@ -163,7 +163,7 @@ export function KategoriListPage() {
               setSort(event.target.value as SortValue);
               setPage(1);
             }}
-            className="h-10 rounded-lg border border-slate-700/80 bg-slate-900/90 px-3 text-sm text-slate-100 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/50"
+            className="h-10 rounded-lg border border-slate-200 bg-[#F8FBFF] px-3 text-sm text-slate-800 focus:border-[#1E7AE8] focus:outline-none focus:ring-2 focus:ring-sky-200"
           >
             {SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -208,12 +208,12 @@ export function KategoriListPage() {
           <div className="space-y-4">
             <div
               className={cn(
-                'overflow-x-auto rounded-xl border border-slate-800 transition-opacity',
+                'overflow-x-auto rounded-xl border border-sky-100 transition-opacity',
                 isLoading && 'opacity-60',
               )}
             >
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-900/80 text-xs uppercase tracking-wide text-slate-400">
+                <thead className="bg-[#F4F8FF] text-xs uppercase tracking-wide text-slate-500">
                   <tr>
                     <th className="px-4 py-3 font-medium">Nama</th>
                     <th className="px-4 py-3 font-medium">Deskripsi</th>
@@ -221,19 +221,19 @@ export function KategoriListPage() {
                     {isAdmin && <th className="px-4 py-3 text-right font-medium">Aksi</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800">
+                <tbody className="divide-y divide-slate-100">
                   {items.map((kategori) => (
-                    <tr key={kategori.id} className="bg-slate-900/40">
-                      <td className="px-4 py-3 font-medium text-slate-100">{kategori.nama}</td>
-                      <td className="px-4 py-3 text-slate-400">{kategori.deskripsi ?? '-'}</td>
-                      <td className="px-4 py-3 text-right text-slate-300">
+                    <tr key={kategori.id} className="bg-white">
+                      <td className="px-4 py-3 font-medium text-slate-800">{kategori.nama}</td>
+                      <td className="px-4 py-3 text-slate-500">{kategori.deskripsi ?? '-'}</td>
+                      <td className="px-4 py-3 text-right text-slate-600">
                         {kategori.jumlahAlat ?? 0}
                       </td>
                       {isAdmin && (
                         <td className="px-4 py-3">
                           {confirmId === kategori.id ? (
                             <div className="flex items-center justify-end gap-2">
-                              <span className="text-xs text-slate-400">Hapus kategori ini?</span>
+                              <span className="text-xs text-slate-500">Hapus kategori ini?</span>
                               <Button
                                 variant="danger"
                                 size="sm"

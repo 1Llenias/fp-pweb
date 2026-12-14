@@ -125,7 +125,7 @@ export function KategoriFormPage() {
           <form
             onSubmit={(event) => void handleSubmit(event)}
             noValidate
-            className="space-y-5 rounded-xl border border-slate-800 bg-slate-900/60 p-5"
+            className="space-y-5 rounded-xl border border-sky-100 bg-white shadow-[0_12px_28px_-14px_rgba(20,98,216,0.16)] p-5"
           >
             {formError && <ErrorBanner message={formError} onDismiss={() => setFormError(null)} />}
 

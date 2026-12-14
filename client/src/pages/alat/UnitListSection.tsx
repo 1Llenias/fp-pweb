@@ -77,7 +77,7 @@ export function UnitListSection({ alatId, isAdmin, onChanged }: UnitListSectionP
   }
 
   return (
-    <div className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+    <div className="space-y-4 rounded-xl border border-sky-100 bg-white shadow-[0_12px_28px_-14px_rgba(20,98,216,0.16)] p-5">
       <div className="flex items-center justify-between gap-3">
         <Typography variant="h3">Unit Fisik</Typography>
         {isAdmin && (
@@ -96,7 +96,7 @@ export function UnitListSection({ alatId, isAdmin, onChanged }: UnitListSectionP
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="text-xs text-slate-400">
+            <thead className="text-xs text-slate-500">
               <tr>
                 <th className="py-2 pr-3">Kode</th>
                 <th className="py-2 pr-3">Status</th>
@@ -105,9 +105,9 @@ export function UnitListSection({ alatId, isAdmin, onChanged }: UnitListSectionP
                 {isAdmin && <th className="py-2 text-right">Aksi</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800">
+            <tbody className="divide-y divide-slate-100">
               {units.map((u) => (
-                <tr key={u.id} className="text-slate-100">
+                <tr key={u.id} className="text-slate-800">
                   <td className="py-2.5 pr-3 font-mono">{u.kode}</td>
                   <td className="py-2.5 pr-3">
                     {isAdmin && u.status !== 'DIPINJAM' ? (
@@ -132,8 +132,8 @@ export function UnitListSection({ alatId, isAdmin, onChanged }: UnitListSectionP
                       <Badge tone={TONE[u.status] ?? 'neutral'}>{labelStatus(u.status)}</Badge>
                     )}
                   </td>
-                  <td className="py-2.5 pr-3 text-slate-300">{u.catatanKondisi ?? '-'}</td>
-                  <td className="py-2.5 pr-3 text-slate-300">{u.peminjamTerakhir?.name ?? '-'}</td>
+                  <td className="py-2.5 pr-3 text-slate-600">{u.catatanKondisi ?? '-'}</td>
+                  <td className="py-2.5 pr-3 text-slate-600">{u.peminjamTerakhir?.name ?? '-'}</td>
                   {isAdmin && (
                     <td className="py-2.5 text-right">
                       <div className="flex justify-end gap-2">
