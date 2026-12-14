@@ -9,6 +9,7 @@ import { useCart } from '@/context/CartContext';
 import { getErrorMessage } from '@/lib/formErrors';
 import { formatRupiah, formatVoltase } from '@/lib/format';
 import { alatService } from '@/services/alat.service';
+import { UnitListSection } from './UnitListSection';
 
 function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -81,6 +82,12 @@ export function AlatDetailPage() {
       active = false;
     };
   }, [id]);
+
+  // Dipanggil setelah unit berubah: stokTersedia di server ikut berubah.
+  function refreshAlat() {
+    if (!id) return;
+    alatService.get(id).then(setAlat).catch(() => undefined);
+  }
 
   const kembali = (
     <Button variant="secondary" size="sm" onClick={() => navigate('/alat')}>
@@ -165,6 +172,10 @@ export function AlatDetailPage() {
             </div>
           </div>
 
+          {alat.lacakUnit && (
+            <UnitListSection alatId={alat.id} isAdmin={isAdmin} onChanged={refreshAlat} />
+          )}
+          
           <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
             <Typography variant="h3">Deskripsi</Typography>
             <Typography variant="muted">{alat.deskripsi ?? 'Belum ada deskripsi.'}</Typography>
