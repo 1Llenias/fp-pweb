@@ -1,6 +1,6 @@
 # Skenario Uji — Modul Peminjaman (C)
 
-Status: **draft** · Pemilik: Anggota C (pengumpul skenario) · Kontributor: semua anggota
+Status: **terverifikasi (API + DB)** · Pemilik: Anggota C (pengumpul skenario) · Kontributor: semua anggota
 
 Brief meminta **positive case dan negative case**, dengan tiga skenario inti untuk modul transaksi:
 
@@ -83,23 +83,23 @@ Nama file yang disarankan: `T-C1-approve-berhasil.md` berisi tabel langkah + blo
 
 ## 5. Ringkasan hasil (diisi saat pengujian)
 
-| ID | Tanggal | Penguji | Hasil | Catatan |
-| --- | --- | --- | --- | --- |
-| T-C1 | | | ⬜ | |
-| T-C2 | | | ⬜ | |
-| T-C3 | | | ⬜ | |
-| T-C4 | | | ⬜ | |
-| T-C5 | | | ⬜ | |
-| T-C6 | | | ⬜ | |
-| T-C7 | | | ⬜ | |
-| T-C8 | | | ⬜ | |
-| T-C9 | | | ⬜ | |
-| T-C10 | | | ⬜ | |
-| T-C11 | | | ⬜ | |
-| T-C12 | | | ⬜ | |
-| T-C13 | | | ⬜ | |
-| T-C14 (B) | | | ⬜ | |
-| T-C15 (B) | | | ⬜ | |
-| T-C16 (D) | | | ⬜ | |
+| ID | Tanggal | Penguji | Hasil | Bukti | Catatan |
+| --- | --- | --- | --- | --- | --- |
+| T-C1 | 2026-12-13 | Anggota C | ✅ | [T-C1-approve-berhasil.md](./evidence/T-C1-approve-berhasil.md) | 401/403 negative lolos; approve 200, stok -1 & -2, 1 AuditLog, hilang dari filter `DIAJUKAN` |
+| T-C2 | 2026-12-13 | Anggota C | ✅ | [T-C2-stok-tidak-cukup-rollback.md](./evidence/T-C2-stok-tidak-cukup-rollback.md) | `409 INSUFFICIENT_STOCK` (`alatId: seed_alat_usb_micro`); stok item X tetap 9, status `DIAJUKAN`, AuditLog 0 (rollback terverifikasi) |
+| T-C3 | 2026-12-13 | Anggota C | ✅ | [T-C3-approve-ganda-idempotensi.md](./evidence/T-C3-approve-ganda-idempotensi.md) | Sequential & paralel (`Promise.all`) keduanya `200` + `409 INVALID_STATUS_TRANSITION`, stok turun 1x, AuditLog 1 baris |
+| T-C4 | 2026-12-13 | Anggota C | ✅ | [T-C4-T-C16-skenario-tambahan.md](./evidence/T-C4-T-C16-skenario-tambahan.md#t-c4--tolak-tanpa-alasan-400-validation_error-) | `400 VALIDATION_ERROR` (`details.alasanTolak`), status tetap `DIAJUKAN` |
+| T-C5 | 2026-12-13 | Anggota C | ✅ | [T-C4-T-C16-skenario-tambahan.md](./evidence/T-C4-T-C16-skenario-tambahan.md#t-c5--tolak-pengajuan-yang-sudah-disetujui-409-invalid_status_transition-) | `409 INVALID_STATUS_TRANSITION` |
+| T-C6 | 2026-12-13 | Anggota C | ✅ | [T-C4-T-C16-skenario-tambahan.md](./evidence/T-C4-T-C16-skenario-tambahan.md#t-c6--kembalikan-pengajuan-yang-masih-diajukan-409-invalid_status_transition-) | `409 INVALID_STATUS_TRANSITION`, stok tidak naik |
+| T-C7 | 2026-12-13 | Anggota C | ✅ | [T-C4-T-C16-skenario-tambahan.md](./evidence/T-C4-T-C16-skenario-tambahan.md#t-c7--kembalikan-dua-kali-200-lalu-409-stok-naik-1x-) | `200` lalu `409 INVALID_STATUS_TRANSITION`, stok naik 1x, 1 AuditLog |
+| T-C8 | 2026-12-13 | Anggota C | ⚠️ | [T-C4-T-C16-skenario-tambahan.md](./evidence/T-C4-T-C16-skenario-tambahan.md#t-c8--user-membuka-pengajuan-orang-lain-%EF%B8%8F) | Ditolak `404 NOT_FOUND` (anti-enumerasi ID pada Modul B) alih-alih `403 FORBIDDEN` |
+| T-C9 | 2026-12-13 | Anggota C | ✅ | [T-C4-T-C16-skenario-tambahan.md](./evidence/T-C4-T-C16-skenario-tambahan.md#t-c9--id-tidak-ada-404-not_found-) | `404 NOT_FOUND` |
+| T-C10 | 2026-12-13 | Anggota C | ✅ | [T-C4-T-C16-skenario-tambahan.md](./evidence/T-C4-T-C16-skenario-tambahan.md#t-c10--token-rusak-401-invalid_token-) | `401 INVALID_TOKEN` |
+| T-C11 | 2026-12-13 | Anggota C | ✅ | [T-C4-T-C16-skenario-tambahan.md](./evidence/T-C4-T-C16-skenario-tambahan.md#t-c11--filter--pagination-konsisten-) | `items.length <= 5`, `pagination.total` cocok persis dengan `count()` DB |
+| T-C12 | 2026-12-13 | Anggota C | ⚠️ | [T-C4-T-C16-skenario-tambahan.md](./evidence/T-C4-T-C16-skenario-tambahan.md#t-c12--sort-tidak-valid-sortbypassword-%EF%B8%8F) | Ditolak eksplisit `400 VALIDATION_ERROR` oleh whitelist `sortBy` (tidak pernah 500) |
+| T-C13 | 2026-12-13 | Anggota C | ⚠️ | [T-C4-T-C16-skenario-tambahan.md](./evidence/T-C4-T-C16-skenario-tambahan.md#t-c13--kembalikan-setelah-lewat-tenggat-%EF%B8%8F) | Return `200 DIKEMBALIKAN`, `dikembalikanPada > tanggalKembali`, stok naik + AuditLog; flag `isLate` dihitung di UI (`isPeminjamanTerlambat`) |
+| T-C14 (B) | 2026-12-13 | Anggota C | ✅ | [T-C4-T-C16-skenario-tambahan.md](./evidence/T-C4-T-C16-skenario-tambahan.md#t-c14-b--item-duplikat-dalam-satu-pengajuan-400-validation_error-) | `400 VALIDATION_ERROR` (`items.1.alatId`) |
+| T-C15 (B) | 2026-12-13 | Anggota C | ✅ | [T-C4-T-C16-skenario-tambahan.md](./evidence/T-C4-T-C16-skenario-tambahan.md#t-c15-b--jumlah-melebihi-stok-saat-submit-409-insufficient_stock-) | `409 INSUFFICIENT_STOCK`, tidak tersimpan di DB |
+| T-C16 (D) | 2026-12-13 | Anggota C | ✅ | [T-C4-T-C16-skenario-tambahan.md](./evidence/T-C4-T-C16-skenario-tambahan.md#t-c16-d--dashboard-sesuai-data-db-) | Seluruh angka `GET /api/dashboard/ringkasan` cocok 100% dengan `count()` DB |
 
 `✅` lulus · `❌` gagal · `⚠️` lulus dengan catatan

@@ -5,9 +5,11 @@ import { Badge, Button, Typography } from '@/components/atoms';
 import { EmptyState, ErrorBanner, LoadingState } from '@/components/molecules';
 import { AppShell } from '@/components/templates/AppShell';
 import { useAuth } from '@/context/AuthContext';
+import { useCart } from '@/context/CartContext';
 import { getErrorMessage } from '@/lib/formErrors';
 import { formatRupiah, formatVoltase } from '@/lib/format';
 import { alatService } from '@/services/alat.service';
+import { UnitListSection } from './UnitListSection';
 
 function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -48,7 +50,9 @@ export function AlatDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { addItem, hasItem } = useCart();
   const isAdmin = user?.role === 'ADMIN';
+  const [addedToCart, setAddedToCart] = useState(false);
 
   const [alat, setAlat] = useState<Alat | undefined>(undefined);
   const [isLoading, setIsLoading] = useState(Boolean(id));
@@ -79,6 +83,12 @@ export function AlatDetailPage() {
     };
   }, [id]);
 
+  // Dipanggil setelah unit berubah: stokTersedia di server ikut berubah.
+  function refreshAlat() {
+    if (!id) return;
+    alatService.get(id).then(setAlat).catch(() => undefined);
+  }
+
   const kembali = (
     <Button variant="secondary" size="sm" onClick={() => navigate('/alat')}>
       Kembali ke daftar
@@ -108,8 +118,28 @@ export function AlatDetailPage() {
                 {alat.bolehAutoApprove && <Badge tone="success">Auto-approve</Badge>}
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {kembali}
+              {alat.stokTersedia > 0 && (
+                <Button
+                  size="sm"
+                  variant={addedToCart || hasItem(alat.id) ? 'secondary' : 'primary'}
+                  onClick={() => {
+                    if (addedToCart) {
+                      navigate('/peminjaman/baru');
+                      return;
+                    }
+                    addItem(alat, 1);
+                    setAddedToCart(true);
+                  }}
+                >
+                  {addedToCart
+                    ? 'Lihat Keranjang'
+                    : hasItem(alat.id)
+                      ? '+ Tambah Lagi ke Keranjang'
+                      : '+ Keranjang'}
+                </Button>
+              )}
               {isAdmin && (
                 <Button size="sm" onClick={() => navigate(`/alat/${alat.id}/edit`)}>
                   Ubah
@@ -142,6 +172,10 @@ export function AlatDetailPage() {
             </div>
           </div>
 
+          {alat.lacakUnit && (
+            <UnitListSection alatId={alat.id} isAdmin={isAdmin} onChanged={refreshAlat} />
+          )}
+          
           <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
             <Typography variant="h3">Deskripsi</Typography>
             <Typography variant="muted">{alat.deskripsi ?? 'Belum ada deskripsi.'}</Typography>

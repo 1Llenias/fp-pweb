@@ -10,12 +10,14 @@ export type TrustTransactionClient = Prisma.TransactionClient | PrismaClient;
 const HARI_MS = 24 * 60 * 60 * 1000;
 
 // Aturan sederhana berbasis riwayat pengembalian (mudah dijelaskan saat demo).
+// Skor dasar 100 agar konsisten dengan data seed: user tanpa pelanggaran = 100,
+// satu pengajuan ditolak = 60 (sesuai seed mahasiswa2).
 export const ATURAN_TRUST = {
-  skorAwal: 70, // user tanpa riwayat; belum memenuhi ambang auto-approve
-  bonusTepatWaktu: 8,
-  penaltiTerlambat: 10, // per peminjaman yang terlambat
-  penaltiPerHariTerlambat: 2,
-  penaltiDitolak: 5, // pengajuan ditolak admin (indikasi pengajuan tidak valid)
+  skorAwal: 100,
+  bonusTepatWaktu: 5,
+  penaltiTerlambat: 15, // per peminjaman yang terlambat
+  penaltiPerHariTerlambat: 3,
+  penaltiDitolak: 40, // pengajuan ditolak admin (indikasi pengajuan tidak valid)
   skorMaksimal: 100,
   skorMinimal: 0,
   ambangAutoApprove: 80,
