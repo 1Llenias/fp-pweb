@@ -12,6 +12,7 @@ import { dashboardRouter } from './dashboard.routes.js';
 import { trustRouter } from './trust.routes.js';
 import { reminderRouter } from './reminder.routes.js';
 import { kitRouter } from './kit.routes.js';
+import { verifyRouter } from './verify.routes.js';
 
 export const apiRouter = Router();
 
@@ -27,4 +28,5 @@ apiRouter.use('/dashboard', dashboardRouter);
 apiRouter.use('/trust', trustRouter);
 apiRouter.use('/reminder', reminderRouter);
 apiRouter.use('/kit', kitRouter);
+apiRouter.use('/verify', verifyRouter);
 apiRouter.use(unitRouter);
