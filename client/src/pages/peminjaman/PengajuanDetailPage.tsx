@@ -145,6 +145,9 @@ export function PengajuanDetailPage() {
                 <Badge tone={getDisplayStatus(peminjaman.status, peminjaman.tanggalKembali).tone}>
                   {getDisplayStatus(peminjaman.status, peminjaman.tanggalKembali).label}
                 </Badge>
+                {peminjaman.diprosesPada && !peminjaman.diprosesOlehId && (
+                  <Badge tone="info">Auto-Approve</Badge>
+                )}
               </div>
               <Typography variant="caption">
                 Diajukan pada {formatDateTime(peminjaman.createdAt)} · Kode verifikasi:{' '}

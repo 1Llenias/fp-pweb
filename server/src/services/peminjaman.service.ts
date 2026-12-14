@@ -18,7 +18,8 @@ import type {
   PeminjamanSayaFilter,
 } from '../validators/peminjaman.schema.js';
 import { logAudit } from './audit.service.js';
-import { cariKekuranganStok, type DbClient } from './stok.service.js';
+import { cariKekuranganStok, kurangiStok, type DbClient } from './stok.service.js';
+import { evaluateAutoApprove } from './trust.service.js';
 
 export const PEMINJAMAN_SAYA_SORTABLE = [
   'createdAt',
@@ -345,10 +346,19 @@ export async function createPeminjaman(
   const row = await prisma.$transaction(async (tx) => {
     await validasiAlatStokDanJadwal(tx, input);
 
+    const autoApprove = await evaluateAutoApprove(tx, {
+      userId,
+      items: input.items,
+    });
+
+    const isAutoApproved = autoApprove.allowed;
+    const sekarang = new Date();
+
     const created = await tx.peminjaman.create({
       data: {
         userId,
-        status: 'DIAJUKAN',
+        status: isAutoApproved ? 'DISETUJUI' : 'DIAJUKAN',
+        ...(isAutoApproved ? { diprosesPada: sekarang, diprosesOlehId: null } : {}),
         tanggalPinjam: input.tanggalPinjam,
         tanggalKembali: input.tanggalKembali,
         keperluan: input.keperluan,
@@ -362,13 +372,57 @@ export async function createPeminjaman(
       include: peminjamanInclude,
     });
 
-    await logAudit(tx, {
-      userId,
-      aksi: 'PEMINJAMAN_DIBUAT',
-      entitas: 'Peminjaman',
-      entitasId: created.id,
-      dataSesudah: serializePeminjamanAudit(created),
-    });
+    if (isAutoApproved) {
+      const perubahanStok = [];
+      const alatMeta = await tx.alat.findMany({
+        where: { id: { in: input.items.map((item) => item.alatId) } },
+        select: { id: true, nama: true, lacakUnit: true },
+      });
+      const alatById = new Map(alatMeta.map((a) => [a.id, a]));
+      const unitDipinjam: Record<string, string[]> = {};
+
+      for (const item of input.items) {
+        perubahanStok.push(await kurangiStok(tx, item.alatId, item.jumlah));
+        if (alatById.get(item.alatId)?.lacakUnit) {
+          const units = await tx.unitAlat.findMany({
+            where: { alatId: item.alatId, status: 'READY' },
+            orderBy: { kode: 'asc' },
+            take: item.jumlah,
+            select: { id: true, kode: true },
+          });
+          if (units.length === item.jumlah) {
+            await tx.unitAlat.updateMany({
+              where: { id: { in: units.map((u) => u.id) } },
+              data: { status: 'DIPINJAM', peminjamTerakhirId: userId },
+            });
+            unitDipinjam[item.alatId] = units.map((u) => u.kode);
+          }
+        }
+      }
+
+      await logAudit(tx, {
+        userId,
+        aksi: 'PEMINJAMAN_AUTO_DISETUJUI',
+        entitas: 'Peminjaman',
+        entitasId: created.id,
+        dataSesudah: {
+          ...serializePeminjamanAudit(created),
+          autoApproved: true,
+          trustScore: autoApprove.skor,
+          perubahanStok,
+          ...(Object.keys(unitDipinjam).length > 0 ? { unitDipinjam } : {}),
+        },
+        alasan: `Auto-approve otomatis (Trust Score ${autoApprove.skor})`,
+      });
+    } else {
+      await logAudit(tx, {
+        userId,
+        aksi: 'PEMINJAMAN_DIBUAT',
+        entitas: 'Peminjaman',
+        entitasId: created.id,
+        dataSesudah: serializePeminjamanAudit(created),
+      });
+    }
 
     return created;
   });

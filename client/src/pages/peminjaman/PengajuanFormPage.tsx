@@ -324,7 +324,12 @@ export function PengajuanFormPage() {
         cart.clearCart();
         navigate(`/peminjaman/${created.id}`, {
           replace: true,
-          state: { flash: 'Pengajuan peminjaman berhasil dikirim dan menunggu persetujuan admin.' },
+          state: {
+            flash:
+              created.status === 'DISETUJUI'
+                ? 'Pengajuan Anda langsung Auto-Approve (Disetujui otomatis)! Trust Score dan seluruh komponen memenuhi syarat.'
+                : 'Pengajuan peminjaman berhasil dikirim dan menunggu persetujuan admin.',
+          },
         });
       }
     } catch (err: unknown) {

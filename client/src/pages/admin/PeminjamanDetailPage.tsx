@@ -208,6 +208,9 @@ export function PeminjamanDetailPage() {
             <Badge tone="neutral">Detail pengajuan</Badge>
             <Badge tone="neutral">{formatKodePeminjaman(data)}</Badge>
             <StatusPill label={display.label} tone={display.tone} />
+            {data.diprosesPada && !data.diprosesOlehId && (
+              <Badge tone="info">Auto-Approve</Badge>
+            )}
           </div>
           <Typography variant="h1">Detail Pengajuan</Typography>
           <Typography variant="muted">
