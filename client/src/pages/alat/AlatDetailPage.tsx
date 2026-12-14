@@ -6,6 +6,7 @@ import { EmptyState, ErrorBanner, LoadingState } from '@/components/molecules';
 import { AppShell } from '@/components/templates/AppShell';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
+import { getAlatImageSrc } from '@/lib/alatImages';
 import { getErrorMessage } from '@/lib/formErrors';
 import { formatRupiah, formatVoltase } from '@/lib/format';
 import { alatService } from '@/services/alat.service';
@@ -14,8 +15,8 @@ import { UnitListSection } from './UnitListSection';
 function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 py-2.5">
-      <dt className="text-sm text-slate-400">{label}</dt>
-      <dd className="text-right text-sm text-slate-100">{children}</dd>
+      <dt className="text-sm text-slate-500">{label}</dt>
+      <dd className="text-right text-sm text-slate-800">{children}</dd>
     </div>
   );
 }
@@ -28,7 +29,7 @@ function ExternalLink({ href }: { href: string | null }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="text-indigo-300 underline underline-offset-2 hover:text-indigo-200"
+      className="text-[#1462D8] underline underline-offset-2 hover:text-[#0F4CB8]"
     >
       Buka tautan
     </a>
@@ -39,7 +40,7 @@ function CodeBlock({ title, code }: { title: string; code: string }) {
   return (
     <div className="space-y-2">
       <Typography variant="h3">{title}</Typography>
-      <pre className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-950 p-4 text-xs leading-relaxed text-slate-200">
+      <pre className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900 p-4 text-xs leading-relaxed text-slate-100">
         {code}
       </pre>
     </div>
@@ -148,23 +149,37 @@ export function AlatDetailPage() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="overflow-hidden rounded-2xl border border-sky-100 bg-white shadow-[0_12px_28px_-14px_rgba(20,98,216,0.16)]">
+              {getAlatImageSrc(alat) ? (
+                <img
+                  src={getAlatImageSrc(alat) ?? undefined}
+                  alt={alat.nama}
+                  className="h-48 w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-48 items-center justify-center bg-[#F4F8FF] text-sm font-semibold text-[#1462D8]">
+                  {alat.kategori?.nama ?? 'Perangkat IoT'}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-3 rounded-2xl border border-sky-100 bg-white p-5 shadow-[0_12px_28px_-14px_rgba(20,98,216,0.16)]">
               <Typography variant="h3">Ketersediaan</Typography>
               <div className="flex items-end gap-3">
-                <span className="text-4xl font-bold tracking-tight text-white">
+                <span className="text-4xl font-extrabold tracking-tight text-[#1462D8]">
                   {alat.stokTersedia}
                 </span>
-                <span className="pb-1 text-sm text-slate-400">dari {alat.stokTotal} unit</span>
+                <span className="pb-1 text-sm text-slate-500">dari {alat.stokTotal} unit</span>
               </div>
               <Badge tone={alat.stokTersedia > 0 ? 'success' : 'danger'}>
                 {alat.stokTersedia > 0 ? 'Tersedia' : 'Habis'}
               </Badge>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+            <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-[0_12px_28px_-14px_rgba(20,98,216,0.16)]">
               <Typography variant="h3">Informasi</Typography>
-              <dl className="mt-2 divide-y divide-slate-800">
+              <dl className="mt-2 divide-y divide-slate-100">
                 <InfoRow label="Lokasi">{alat.lokasi ?? '-'}</InfoRow>
                 <InfoRow label="Voltase">{formatVoltase(alat.voltage)}</InfoRow>
                 <InfoRow label="Harga ganti">{formatRupiah(alat.hargaGanti)}</InfoRow>
@@ -176,14 +191,14 @@ export function AlatDetailPage() {
             <UnitListSection alatId={alat.id} isAdmin={isAdmin} onChanged={refreshAlat} />
           )}
           
-          <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+          <div className="space-y-3 rounded-xl border border-sky-100 bg-white shadow-[0_12px_28px_-14px_rgba(20,98,216,0.16)] p-5">
             <Typography variant="h3">Deskripsi</Typography>
             <Typography variant="muted">{alat.deskripsi ?? 'Belum ada deskripsi.'}</Typography>
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+          <div className="rounded-xl border border-sky-100 bg-white shadow-[0_12px_28px_-14px_rgba(20,98,216,0.16)] p-5">
             <Typography variant="h3">Dokumen</Typography>
-            <dl className="mt-2 divide-y divide-slate-800">
+            <dl className="mt-2 divide-y divide-slate-100">
               <InfoRow label="Diagram pinout">
                 <ExternalLink href={alat.pinoutUrl} />
               </InfoRow>
@@ -194,7 +209,7 @@ export function AlatDetailPage() {
           </div>
 
           {(alat.starterCodeArduino || alat.starterCodePlatformio) && (
-            <div className="space-y-5 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+            <div className="space-y-5 rounded-xl border border-sky-100 bg-white shadow-[0_12px_28px_-14px_rgba(20,98,216,0.16)] p-5">
               <Typography variant="h2">Kode awal</Typography>
               {alat.starterCodeArduino && (
                 <CodeBlock title="Arduino IDE" code={alat.starterCodeArduino} />

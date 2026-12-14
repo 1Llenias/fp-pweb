@@ -123,12 +123,12 @@ export function PengajuanDetailPage() {
       ) : (
         <div className="space-y-6">
           {flash && (
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
               <span>{flash}</span>
               <button
                 type="button"
                 onClick={() => setFlash(null)}
-                className="text-xs text-emerald-300 underline hover:text-emerald-100"
+                className="text-xs text-emerald-700 underline hover:text-emerald-100"
               >
                 Tutup
               </button>
@@ -148,7 +148,7 @@ export function PengajuanDetailPage() {
               </div>
               <Typography variant="caption">
                 Diajukan pada {formatDateTime(peminjaman.createdAt)} · Kode verifikasi:{' '}
-                <span className="font-mono text-slate-300">{peminjaman.kodeVerifikasi}</span>
+                <span className="font-mono text-slate-600">{peminjaman.kodeVerifikasi}</span>
               </Typography>
             </div>
 
@@ -177,19 +177,19 @@ export function PengajuanDetailPage() {
 
           {/* Alasan Penolakan (jika DITOLAK) */}
           {peminjaman.status === 'DITOLAK' && peminjaman.alasanTolak && (
-            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-200">
+            <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
               <div className="font-semibold text-rose-100">Alasan Penolakan Admin</div>
               <p className="mt-1">{peminjaman.alasanTolak}</p>
             </div>
           )}
 
           {/* Ringkasan Jadwal & Informasi */}
-          <section className="grid gap-4 rounded-xl border border-slate-800 bg-slate-900/60 p-5 sm:grid-cols-2">
+          <section className="grid gap-4 rounded-xl border border-sky-100 bg-white shadow-[0_12px_28px_-14px_rgba(20,98,216,0.16)] p-5 sm:grid-cols-2">
             <div>
               <Typography variant="caption" as="div">
                 Tanggal Pinjam
               </Typography>
-              <div className="mt-1 text-sm font-medium text-slate-100">
+              <div className="mt-1 text-sm font-medium text-slate-800">
                 {formatDate(peminjaman.tanggalPinjam)}
               </div>
             </div>
@@ -197,7 +197,7 @@ export function PengajuanDetailPage() {
               <Typography variant="caption" as="div">
                 Tanggal Kembali
               </Typography>
-              <div className="mt-1 text-sm font-medium text-slate-100">
+              <div className="mt-1 text-sm font-medium text-slate-800">
                 {formatDate(peminjaman.tanggalKembali)}
               </div>
             </div>
@@ -205,7 +205,7 @@ export function PengajuanDetailPage() {
               <Typography variant="caption" as="div">
                 Keperluan
               </Typography>
-              <div className="mt-1 text-sm text-slate-200">
+              <div className="mt-1 text-sm text-slate-700">
                 {peminjaman.keperluan || <span className="italic text-slate-500">Tidak ada catatan</span>}
               </div>
             </div>
@@ -214,7 +214,7 @@ export function PengajuanDetailPage() {
                 <Typography variant="caption" as="div">
                   Diproses Admin Pada
                 </Typography>
-                <div className="mt-1 text-sm text-slate-200">
+                <div className="mt-1 text-sm text-slate-700">
                   {formatDateTime(peminjaman.diprosesPada)}
                 </div>
               </div>
@@ -224,7 +224,7 @@ export function PengajuanDetailPage() {
                 <Typography variant="caption" as="div">
                   Dikembalikan Pada
                 </Typography>
-                <div className="mt-1 text-sm text-slate-200">
+                <div className="mt-1 text-sm text-slate-700">
                   {formatDateTime(peminjaman.dikembalikanPada)}
                 </div>
               </div>
@@ -232,7 +232,7 @@ export function PengajuanDetailPage() {
           </section>
 
           {/* Tabel Daftar Alat + P1 BOM Exporter */}
-          <section className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+          <section className="space-y-4 rounded-xl border border-sky-100 bg-white shadow-[0_12px_28px_-14px_rgba(20,98,216,0.16)] p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Typography variant="h3">Daftar Alat Dipinjam</Typography>
@@ -253,28 +253,28 @@ export function PengajuanDetailPage() {
               </div>
             </div>
 
-            <div className="overflow-x-auto rounded-lg border border-slate-800">
+            <div className="overflow-x-auto rounded-lg border border-sky-100">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-800 bg-slate-950/80 text-xs uppercase text-slate-400">
+                <thead className="border-b border-sky-100 bg-[#F8FBFF] text-xs uppercase text-slate-500">
                   <tr>
                     <th className="px-4 py-2.5">No</th>
                     <th className="px-4 py-2.5">Nama Alat</th>
                     <th className="px-4 py-2.5 text-right">Jumlah</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/80">
+                <tbody className="divide-y divide-slate-100">
                   {peminjaman.detail.map((item, idx) => (
-                    <tr key={item.id} className="hover:bg-slate-800/30">
-                      <td className="px-4 py-2.5 text-slate-400">{idx + 1}</td>
+                    <tr key={item.id} className="hover:bg-[#EBF3FF]/30">
+                      <td className="px-4 py-2.5 text-slate-500">{idx + 1}</td>
                       <td className="px-4 py-2.5">
                         <Link
                           to={`/alat/${item.alatId}`}
-                          className="font-medium text-indigo-300 hover:text-indigo-200 hover:underline"
+                          className="font-medium text-[#1462D8] hover:text-[#0F4CB8] hover:underline"
                         >
                           {item.alat?.nama ?? item.alatId}
                         </Link>
                       </td>
-                      <td className="px-4 py-2.5 text-right font-medium text-slate-100">
+                      <td className="px-4 py-2.5 text-right font-medium text-slate-800">
                         {item.jumlah} unit
                       </td>
                     </tr>

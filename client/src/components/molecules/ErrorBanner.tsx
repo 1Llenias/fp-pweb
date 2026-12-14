@@ -13,11 +13,11 @@ export function ErrorBanner({ message, action, onDismiss, className }: ErrorBann
     <div
       role="alert"
       className={cn(
-        'flex items-start gap-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 text-sm text-rose-300',
+        'flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700',
         className,
       )}
     >
-      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-400" aria-hidden />
+      <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-rose-500" aria-hidden />
       <span className="flex-1 leading-relaxed">{message}</span>
       {action}
       {onDismiss && (
@@ -25,7 +25,7 @@ export function ErrorBanner({ message, action, onDismiss, className }: ErrorBann
           type="button"
           onClick={onDismiss}
           aria-label="Tutup"
-          className="rounded px-1 text-rose-300/70 transition-colors hover:text-rose-200"
+          className="rounded px-1.5 text-rose-500 transition-colors hover:bg-rose-100 hover:text-rose-700"
         >
           ×
         </button>

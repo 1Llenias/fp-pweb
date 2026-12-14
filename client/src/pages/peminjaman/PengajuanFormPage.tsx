@@ -375,7 +375,7 @@ export function PengajuanFormPage() {
           {submitError && <ErrorBanner message={submitError} />}
 
           {/* Bagian 1: Pemilih Alat (Dropdown dari backend) */}
-          <section className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+          <section className="space-y-4 rounded-xl border border-sky-100 bg-white shadow-[0_12px_28px_-14px_rgba(20,98,216,0.16)] p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Typography variant="h3">1. Daftar Alat yang Diajukan</Typography>
               <Badge tone="neutral">
@@ -427,7 +427,7 @@ export function PengajuanFormPage() {
             </div>
 
             {fieldErrors.items && (
-              <Typography variant="caption" as="p" className="text-rose-400">
+              <Typography variant="caption" as="p" className="text-rose-600">
                 {fieldErrors.items}
               </Typography>
             )}
@@ -443,7 +443,7 @@ export function PengajuanFormPage() {
                 }
               />
             ) : (
-              <div className="divide-y divide-slate-800 rounded-lg border border-slate-800 bg-slate-950/60">
+              <div className="divide-y divide-slate-100 rounded-lg border border-sky-100 bg-[#F8FBFF]">
                 {activeItems.map((item, idx) => {
                   const errAlat = fieldErrors[`items.${idx}.alatId`];
                   const errJumlah = fieldErrors[`items.${idx}.jumlah`];
@@ -453,12 +453,12 @@ export function PengajuanFormPage() {
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-medium text-slate-100">{item.nama}</span>
+                            <span className="font-medium text-slate-800">{item.nama}</span>
                             {item.voltage !== null && (
                               <Badge tone="neutral">{formatVoltase(item.voltage)}</Badge>
                             )}
                           </div>
-                          <div className="text-xs text-slate-400">
+                          <div className="text-xs text-slate-500">
                             Stok tersedia saat ini: {item.stokTersedia} unit
                           </div>
                         </div>
@@ -504,12 +504,12 @@ export function PengajuanFormPage() {
                       </div>
 
                       {errAlat && (
-                        <Typography variant="caption" as="p" className="text-rose-400">
+                        <Typography variant="caption" as="p" className="text-rose-600">
                           {errAlat}
                         </Typography>
                       )}
                       {errJumlah && (
-                        <Typography variant="caption" as="p" className="text-rose-400">
+                        <Typography variant="caption" as="p" className="text-rose-600">
                           {errJumlah}
                         </Typography>
                       )}
@@ -523,7 +523,7 @@ export function PengajuanFormPage() {
             {activeItems.length > 0 && (
               <div className="space-y-2">
                 {compatibilityWarnings.length === 0 ? (
-                  <div className="flex items-center gap-2 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-200">
+                  <div className="flex items-center gap-2 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-700">
                     <Badge tone="success">Voltage Guard</Badge>
                     <span>Kompatibilitas voltase & komponen di keranjang aman.</span>
                   </div>
@@ -533,8 +533,8 @@ export function PengajuanFormPage() {
                       key={warn.id}
                       className={
                         warn.severity === 'warning'
-                          ? 'space-y-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm text-amber-100'
-                          : 'space-y-2 rounded-lg border border-sky-500/40 bg-sky-500/10 p-3.5 text-sm text-sky-100'
+                          ? 'space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900'
+                          : 'space-y-2 rounded-xl border border-sky-200 bg-sky-50 p-3.5 text-sm text-sky-900'
                       }
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -565,7 +565,7 @@ export function PengajuanFormPage() {
           </section>
 
           {/* Bagian 2: Jadwal, Booking Calendar & Keperluan */}
-          <section className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+          <section className="space-y-4 rounded-xl border border-sky-100 bg-white shadow-[0_12px_28px_-14px_rgba(20,98,216,0.16)] p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Typography variant="h3">2. Jadwal, Ketersediaan & Keperluan</Typography>
               {isCheckingSchedule && (
@@ -609,9 +609,9 @@ export function PengajuanFormPage() {
 
             {/* P1: Booking Calendar — Ringkasan ketersediaan & jadwal terpakai */}
             {activeItems.length > 0 && (
-              <div className="space-y-2.5 rounded-lg border border-slate-800 bg-slate-950/60 p-4">
+              <div className="space-y-2.5 rounded-lg border border-sky-100 bg-[#F8FBFF] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-300">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-600">
                     Booking Calendar · Cek Bentrok Jadwal
                   </div>
                   {!isCheckingSchedule && availability.length > 0 && (
@@ -622,13 +622,13 @@ export function PengajuanFormPage() {
                 </div>
 
                 {scheduleError ? (
-                  <p className="text-xs text-rose-400">{scheduleError}</p>
+                  <p className="text-xs text-rose-600">{scheduleError}</p>
                 ) : availability.length === 0 && !isCheckingSchedule ? (
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-500">
                     Pilih tanggal pinjam dan kembali untuk melihat ketersediaan jadwal.
                   </p>
                 ) : (
-                  <div className="divide-y divide-slate-800/80">
+                  <div className="divide-y divide-slate-100">
                     {activeItems.map((item) => {
                       const info = availabilityById.get(item.alatId);
                       if (!info) return null;
@@ -637,8 +637,8 @@ export function PengajuanFormPage() {
                       return (
                         <div key={item.alatId} className="space-y-1.5 py-2.5 first:pt-0 last:pb-0">
                           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <span className="font-medium text-slate-200">{info.nama}</span>
-                            <span className={bentrok ? 'font-semibold text-rose-400' : 'text-emerald-300'}>
+                            <span className="font-medium text-slate-700">{info.nama}</span>
+                            <span className={bentrok ? 'font-semibold text-rose-600' : 'text-emerald-700'}>
                               {bentrok
                                 ? `Bentrok! Diminta ${item.jumlah}, sisa jadwal ${info.sisaUntukRentang} dari ${info.stokTotal} unit`
                                 : `Tersedia (sisa jadwal ${info.sisaUntukRentang} dari ${info.stokTotal} unit)`}
@@ -650,7 +650,7 @@ export function PengajuanFormPage() {
                               {info.jadwalBentrok.map((slot) => (
                                 <span
                                   key={slot.peminjamanId}
-                                  className="rounded border border-slate-700/80 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-300"
+                                  className="rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-600"
                                 >
                                   Terpesan {slot.jumlah} unit: {formatDate(slot.tanggalPinjam)} –{' '}
                                   {formatDate(slot.tanggalKembali)} ({slot.status})

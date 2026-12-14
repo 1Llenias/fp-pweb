@@ -13,12 +13,13 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'bg-indigo-500 text-white hover:bg-indigo-400 focus-visible:ring-indigo-400',
+  primary:
+    'bg-gradient-to-r from-[#1462D8] to-[#2B8EF2] text-white shadow-[0_6px_16px_-6px_rgba(20,98,216,0.55)] hover:brightness-105 focus-visible:ring-[#1E7AE8]',
   secondary:
-    'border border-slate-700 bg-slate-800 text-slate-100 hover:bg-slate-700 focus-visible:ring-slate-500',
-  ghost: 'text-slate-300 hover:bg-slate-800/80 hover:text-white focus-visible:ring-slate-500',
+    'border border-sky-200 bg-white text-[#0F4CB8] hover:border-sky-300 hover:bg-[#F4F8FF] focus-visible:ring-sky-300',
+  ghost: 'text-slate-600 hover:bg-sky-50 hover:text-[#1462D8] focus-visible:ring-sky-300',
   danger:
-    'border border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 focus-visible:ring-rose-400',
+    'border border-rose-200 bg-rose-50 text-rose-700 hover:border-rose-300 hover:bg-rose-100 focus-visible:ring-rose-400',
 };
 
 const sizeClasses: Record<ComponentSize, string> = {
@@ -42,8 +43,8 @@ export function Button({
       type={type}
       disabled={disabled || isLoading}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950',
+        'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F2F7FD]',
         'disabled:pointer-events-none disabled:opacity-50',
         variantClasses[variant],
         sizeClasses[size],

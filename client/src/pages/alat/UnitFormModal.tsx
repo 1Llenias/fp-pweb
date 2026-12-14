@@ -58,13 +58,13 @@ export function UnitFormModal({ alatId, unit, statusOptions, onClose, onSaved }:
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs"
       onClick={onClose}
     >
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-5"
+        className="w-full max-w-md space-y-4 rounded-xl border border-sky-100 bg-white shadow-xl p-5"
       >
         <Typography variant="h3">{isEdit ? 'Ubah Unit' : 'Tambah Unit'}</Typography>
         {error && <ErrorBanner message={error} />}

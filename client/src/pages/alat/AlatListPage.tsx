@@ -7,6 +7,7 @@ import { AppShell } from '@/components/templates/AppShell';
 import { useAuth } from '@/context/AuthContext';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useKategoriOptions } from '@/hooks/useKategoriOptions';
+import { getAlatImageSrc } from '@/lib/alatImages';
 import { cn } from '@/lib/cn';
 import { readFlash } from '@/lib/flash';
 import { getErrorMessage } from '@/lib/formErrors';
@@ -141,14 +142,14 @@ export function AlatListPage() {
         {flash && (
           <div
             role="status"
-            className="flex items-start gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-sm text-emerald-300"
+            className="flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-700"
           >
             <span className="flex-1 leading-relaxed">{flash}</span>
             <button
               type="button"
               onClick={() => setFlash(null)}
               aria-label="Tutup"
-              className="rounded px-1 text-emerald-300/70 transition-colors hover:text-emerald-200"
+              className="rounded px-1 text-emerald-600/80 transition-colors hover:text-emerald-800"
             >
               &times;
             </button>
@@ -205,7 +206,7 @@ export function AlatListPage() {
               ))}
             </select>
           </div>
-          <label className="flex items-center gap-2 text-sm text-slate-300">
+          <label className="flex items-center gap-2 text-sm text-slate-600">
             <input
               type="checkbox"
               checked={tersediaSaja}
@@ -213,7 +214,7 @@ export function AlatListPage() {
                 setTersediaSaja(event.target.checked);
                 setPage(1);
               }}
-              className="h-4 w-4 rounded border-slate-600 bg-slate-900 accent-indigo-500"
+              className="h-4 w-4 rounded border-slate-300 bg-white accent-indigo-500"
             />
             Hanya yang tersedia
           </label>
@@ -254,12 +255,12 @@ export function AlatListPage() {
           <div className="space-y-4">
             <div
               className={cn(
-                'overflow-x-auto rounded-xl border border-slate-800 transition-opacity',
+                'overflow-x-auto rounded-xl border border-sky-100 transition-opacity',
                 isLoading && 'opacity-60',
               )}
             >
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-900/80 text-xs uppercase tracking-wide text-slate-400">
+                <thead className="bg-[#F4F8FF] text-xs uppercase tracking-wide text-slate-500">
                   <tr>
                     <th className="px-4 py-3 font-medium">Nama</th>
                     <th className="px-4 py-3 font-medium">Kategori</th>
@@ -268,32 +269,42 @@ export function AlatListPage() {
                     {isAdmin && <th className="px-4 py-3 text-right font-medium">Aksi</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800">
+                <tbody className="divide-y divide-slate-100">
                   {items.map((alat) => (
-                    <tr key={alat.id} className="bg-slate-900/40">
+                    <tr key={alat.id} className="bg-white">
                       <td className="px-4 py-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Link
-                            to={`/alat/${alat.id}`}
-                            className="font-medium text-slate-100 hover:text-indigo-300"
-                          >
-                            {alat.nama}
-                          </Link>
-                          {alat.lacakUnit && <Badge tone="neutral">Berunit</Badge>}
+                        <div className="flex items-center gap-3">
+                          {getAlatImageSrc(alat) && (
+                            <img
+                              src={getAlatImageSrc(alat) ?? undefined}
+                              alt={alat.nama}
+                              loading="lazy"
+                              className="h-10 w-14 shrink-0 rounded-lg border border-sky-100 object-cover"
+                            />
+                          )}
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                              to={`/alat/${alat.id}`}
+                              className="font-semibold text-slate-800 hover:text-[#1462D8]"
+                            >
+                              {alat.nama}
+                            </Link>
+                            {alat.lacakUnit && <Badge tone="neutral">Berunit</Badge>}
+                          </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-slate-400">{alat.kategori?.nama ?? '-'}</td>
+                      <td className="px-4 py-3 text-slate-500">{alat.kategori?.nama ?? '-'}</td>
                       <td className="px-4 py-3">
                         <Badge tone={alat.stokTersedia > 0 ? 'success' : 'danger'}>
                           {alat.stokTersedia} / {alat.stokTotal}
                         </Badge>
                       </td>
-                      <td className="px-4 py-3 text-slate-400">{alat.lokasi ?? '-'}</td>
+                      <td className="px-4 py-3 text-slate-500">{alat.lokasi ?? '-'}</td>
                       {isAdmin && (
                         <td className="px-4 py-3">
                           {confirmId === alat.id ? (
                             <div className="flex items-center justify-end gap-2">
-                              <span className="text-xs text-slate-400">Hapus alat ini?</span>
+                              <span className="text-xs text-slate-500">Hapus alat ini?</span>
                               <Button
                                 variant="danger"
                                 size="sm"

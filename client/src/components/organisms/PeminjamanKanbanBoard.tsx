@@ -26,10 +26,10 @@ const COLUMN_ACCENT: Record<StatusPeminjaman, string> = {
 };
 
 const DROP_ACTIVE_RING: Record<StatusPeminjaman, string> = {
-  DIAJUKAN: 'border-amber-400/70 bg-amber-500/5 ring-2 ring-amber-400/30',
-  DISETUJUI: 'border-emerald-400/70 bg-emerald-500/5 ring-2 ring-emerald-400/30',
-  DIKEMBALIKAN: 'border-indigo-400/70 bg-indigo-500/5 ring-2 ring-indigo-400/30',
-  DITOLAK: 'border-rose-400/70 bg-rose-500/5 ring-2 ring-rose-400/30',
+  DIAJUKAN: 'border-amber-400/70 bg-amber-50/70 ring-2 ring-amber-400/30',
+  DISETUJUI: 'border-emerald-400/70 bg-emerald-50/70 ring-2 ring-emerald-400/30',
+  DIKEMBALIKAN: 'border-sky-400 bg-sky-50/80 ring-2 ring-sky-300/60',
+  DITOLAK: 'border-rose-400/70 bg-rose-50/70 ring-2 ring-rose-400/30',
 };
 
 export function PeminjamanKanbanBoard({
@@ -167,14 +167,14 @@ export function PeminjamanKanbanBoard({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-900/40 px-3.5 py-2.5 text-xs text-slate-300">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-100 bg-white px-3.5 py-2.5 text-xs text-slate-600">
         <span>
           Geser kartu antar kolom yang valid:{' '}
-          <strong className="text-amber-300">Diajukan</strong> →{' '}
-          <strong className="text-emerald-300">Disetujui</strong> /{' '}
-          <strong className="text-rose-300">Ditolak</strong>, dan{' '}
-          <strong className="text-emerald-300">Disetujui</strong> →{' '}
-          <strong className="text-slate-100">Dikembalikan</strong>. Setiap geseran memanggil
+          <strong className="text-amber-700">Diajukan</strong> →{' '}
+          <strong className="text-emerald-700">Disetujui</strong> /{' '}
+          <strong className="text-rose-700">Ditolak</strong>, dan{' '}
+          <strong className="text-emerald-700">Disetujui</strong> →{' '}
+          <strong className="text-slate-800">Dikembalikan</strong>. Setiap geseran memanggil
           endpoint transaksi resmi.
         </span>
         {totalCount > items.length && (
@@ -187,7 +187,7 @@ export function PeminjamanKanbanBoard({
       {successMessage && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
         >
           <span>{successMessage}</span>
           <Button variant="ghost" size="sm" onClick={() => setSuccessMessage(null)}>
@@ -220,14 +220,14 @@ export function PeminjamanKanbanBoard({
               }}
               onDrop={(event) => handleDrop(event, column.status)}
               className={cn(
-                'flex min-h-[340px] flex-col rounded-xl border border-t-2 border-slate-800 bg-slate-900/40 transition-all',
+                'flex min-h-[340px] flex-col rounded-xl border border-t-2 border-sky-100 bg-white shadow-[0_10px_24px_-14px_rgba(20,98,216,0.14)] transition-all',
                 COLUMN_ACCENT[column.status],
-                isValidTarget && !isDropHovered && 'border-dashed border-slate-600',
+                isValidTarget && !isDropHovered && 'border-dashed border-slate-300',
                 isDropHovered && DROP_ACTIVE_RING[column.status],
                 isInvalidTarget && 'opacity-50',
               )}
             >
-              <header className="flex items-start justify-between gap-2 border-b border-slate-800/80 px-3.5 py-3">
+              <header className="flex items-start justify-between gap-2 border-b border-sky-100 px-3.5 py-3">
                 <div>
                   <Typography variant="h3" as="h2" className="text-sm font-semibold">
                     {column.title}
@@ -240,7 +240,7 @@ export function PeminjamanKanbanBoard({
               </header>
 
               {isValidTarget && (
-                <div className="mx-3 mt-3 rounded-md border border-dashed border-indigo-400/50 bg-indigo-500/10 px-2.5 py-1.5 text-center text-xs font-medium text-indigo-200">
+                <div className="mx-3 mt-3 rounded-md border border-dashed border-sky-300 bg-sky-50 px-2.5 py-1.5 text-center text-xs font-medium text-[#1462D8]">
                   {column.status === 'DISETUJUI' && 'Lepas di sini untuk Setujui (kurangi stok)'}
                   {column.status === 'DITOLAK' && 'Lepas di sini untuk Tolak (isi alasan)'}
                   {column.status === 'DIKEMBALIKAN' &&
@@ -250,7 +250,7 @@ export function PeminjamanKanbanBoard({
 
               <div className="flex-1 space-y-2.5 p-3">
                 {columnItems.length === 0 ? (
-                  <div className="flex h-28 items-center justify-center rounded-lg border border-dashed border-slate-800/80 px-3 text-center">
+                  <div className="flex h-28 items-center justify-center rounded-lg border border-dashed border-sky-100 px-3 text-center">
                     <Typography variant="caption">Belum ada pengajuan</Typography>
                   </div>
                 ) : (
@@ -279,11 +279,11 @@ export function PeminjamanKanbanBoard({
           role="dialog"
           aria-modal="true"
           aria-labelledby="kanban-reject-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-sm"
         >
           <form
             onSubmit={handleRejectSubmit}
-            className="w-full max-w-md space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-5 shadow-2xl"
+            className="w-full max-w-md space-y-4 rounded-xl border border-sky-100 bg-white shadow-xl p-5 shadow-2xl"
           >
             <div className="space-y-1">
               <div id="kanban-reject-title">

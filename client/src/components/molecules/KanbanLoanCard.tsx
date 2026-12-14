@@ -49,10 +49,10 @@ export function KanbanLoanCard({
       }}
       onDragEnd={onDragEnd}
       className={cn(
-        'space-y-3 rounded-lg border bg-slate-950/80 p-3.5 transition-all',
-        overdue ? 'border-rose-500/40' : 'border-slate-800',
-        canDrag && 'cursor-grab hover:border-slate-700 active:cursor-grabbing',
-        isDragging && 'scale-[0.98] opacity-50 ring-2 ring-indigo-500/60',
+        'space-y-3 rounded-xl border bg-white p-3.5 shadow-xs transition-all',
+        overdue ? 'border-rose-300' : 'border-sky-100',
+        canDrag && 'cursor-grab hover:border-sky-200 active:cursor-grabbing',
+        isDragging && 'scale-[0.98] opacity-50 ring-2 ring-sky-400',
         isBusy && 'pointer-events-none opacity-70',
       )}
     >
@@ -60,11 +60,11 @@ export function KanbanLoanCard({
         <div className="min-w-0">
           <Link
             to={`/admin/peminjaman/${item.id}`}
-            className="font-mono text-xs font-medium text-indigo-400 hover:text-indigo-300"
+            className="font-mono text-xs font-medium text-[#1462D8] hover:text-[#1462D8]"
           >
             {formatKodePeminjaman(item)}
           </Link>
-          <Typography variant="body" as="p" className="mt-0.5 truncate font-medium text-slate-100">
+          <Typography variant="body" as="p" className="mt-0.5 truncate font-medium text-slate-800">
             {item.user?.name ?? item.userId}
           </Typography>
           <Typography variant="caption" as="p" className="truncate">
@@ -86,13 +86,13 @@ export function KanbanLoanCard({
       </div>
 
       {item.keperluan && (
-        <Typography variant="caption" as="p" className="line-clamp-2 text-slate-300">
+        <Typography variant="caption" as="p" className="line-clamp-2 text-slate-600">
           {item.keperluan}
         </Typography>
       )}
 
-      <div className="space-y-1 rounded-md border border-slate-800/80 bg-slate-900/60 px-2.5 py-2 text-xs text-slate-300">
-        <div className="flex items-center justify-between text-[11px] text-slate-400">
+      <div className="space-y-1 rounded-md border border-sky-100 bg-white px-2.5 py-2 text-xs text-slate-600">
+        <div className="flex items-center justify-between text-[11px] text-slate-500">
           <span>
             {item.detail.length} jenis · {totalUnit} unit
           </span>
@@ -100,17 +100,17 @@ export function KanbanLoanCard({
             {formatDate(item.tanggalPinjam)} – {formatDate(item.tanggalKembali)}
           </span>
         </div>
-        <ul className="space-y-0.5 pt-1 text-slate-200">
+        <ul className="space-y-0.5 pt-1 text-slate-700">
           {previewAlat.map((detail) => (
             <li key={detail.id} className="flex items-center justify-between gap-2">
               <span className="truncate">{detail.alat?.nama ?? detail.alatId}</span>
-              <span className="shrink-0 font-mono text-[11px] text-slate-400">
+              <span className="shrink-0 font-mono text-[11px] text-slate-500">
                 ×{detail.jumlah}
               </span>
             </li>
           ))}
           {sisaAlat > 0 && (
-            <li className="text-[11px] text-slate-400">+{sisaAlat} alat lainnya</li>
+            <li className="text-[11px] text-slate-500">+{sisaAlat} alat lainnya</li>
           )}
         </ul>
       </div>
@@ -119,16 +119,16 @@ export function KanbanLoanCard({
         <Typography
           variant="caption"
           as="p"
-          className="line-clamp-2 rounded border border-rose-500/20 bg-rose-500/5 px-2 py-1 text-rose-300"
+          className="line-clamp-2 rounded border border-rose-200 bg-rose-50 px-2 py-1 text-rose-700"
         >
           Alasan: {item.alasanTolak}
         </Typography>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sky-100 pt-2.5">
         <Link
           to={`/admin/peminjaman/${item.id}`}
-          className="text-xs font-medium text-indigo-400 hover:text-indigo-300"
+          className="text-xs font-medium text-[#1462D8] hover:text-[#1462D8]"
         >
           Detail →
         </Link>
