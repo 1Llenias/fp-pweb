@@ -6,13 +6,33 @@ Arsitektur dasar aplikasi web full-stack menggunakan **React TSX (Atomic Design)
 
 ## 1. Analisis Singkat
 
-- **Topik Aplikasi**: _(Isi setelah topik kelompok ditentukan)_
-- **Pengguna Aplikasi**: _(Jelaskan siapa pengguna/aktor utama)_
-- **Masalah yang Diselesaikan**: _(Jelaskan masalah utama)_
-- **Hasil yang Ingin Dicapai**: _(Jelaskan outcome proses bisnis dari awal hingga akhir)_
-- **Alur Status & Percabangan Keputusan** _(minimal 4 status & 1 percabangan)_:
-  - `STATUS_1` → `STATUS_2` / `STATUS_ALTERNATIF` → `STATUS_AKHIR`
-  - Tindakan yang diizinkan per status: _(lengkapi sesuai topik)_
+- **Topik Aplikasi**: Sistem Peminjaman Alat Laboratorium IoT — aplikasi web untuk mengelola peminjaman
+  alat praktikum (mikrokontroler, sensor, kit) beserta stok dan riwayatnya.
+- **Pengguna Aplikasi**:
+  - **USER (mahasiswa/praktikan)**: melihat katalog alat, mengajukan peminjaman, dan memantau status pengajuannya.
+  - **ADMIN (laboran/dosen)**: mengelola katalog & stok, memproses pengajuan, mencatat pengembalian, dan memantau dashboard.
+- **Masalah yang Diselesaikan**:
+  1. Peminjaman alat masih dicatat manual (buku/spreadsheet) sehingga rawan hilang dan sulit ditelusuri.
+  2. Ketersediaan stok tidak diketahui secara real-time, sehingga sering terjadi pengajuan yang ternyata stoknya habis.
+  3. Tidak ada jejak siapa mengubah apa (tidak ada audit trail) dan tidak ada penanda keterlambatan pengembalian.
+- **Hasil yang Ingin Dicapai**: satu alur digital dari pengajuan sampai pengembalian —
+  user mengajukan → admin menyetujui/menolak (stok otomatis berkurang) → admin mencatat pengembalian
+  (stok otomatis kembali) — dengan audit trail, trust score peminjam, dan dashboard monitoring.
+- **Alur Status & Percabangan Keputusan** _(4 status + 1 percabangan)_:
+
+  ```text
+  DIAJUKAN ──setujui (stok cukup)──▶ DISETUJUI ──catat pengembalian──▶ DIKEMBALIKAN
+      │
+      └────tolak (alasan wajib)─────▶ DITOLAK
+  ```
+
+  - `DIAJUKAN`: menunggu keputusan admin; stok **belum** dipotong.
+  - `DISETUJUI`: stok sudah dipotong, alat dianggap dipinjam.
+  - `DITOLAK`: status akhir, wajib menyertakan `alasanTolak`.
+  - `DIKEMBALIKAN`: status akhir, stok dikembalikan sesuai jumlah yang dipinjam.
+  - `TERLAMBAT` **tidak disimpan**: diturunkan dari `DISETUJUI` + `tanggalKembali < sekarang`.
+  - Transisi lain (mis. menyetujui dua kali) ditolak backend dengan `409 INVALID_STATUS_TRANSITION`.
+  - Detail aturan per status: [`docs/state-machine.md`](docs/state-machine.md).
 
 ---
 
@@ -20,10 +40,86 @@ Arsitektur dasar aplikasi web full-stack menggunakan **React TSX (Atomic Design)
 
 > Minimal 4 tabel: mencakup relasi **induk–detail**, minimal satu **many-to-many melalui tabel penghubung**, dan **tabel log aktivitas** untuk pencatatan transaksi.
 
+Sumber kebenaran: `server/prisma/schema.prisma` (detail keputusan pemodelan di [`docs/ERD.md`](docs/ERD.md)).
+
 ```mermaid
 erDiagram
-    %% TODO: Lengkapi ERD sesuai schema.prisma setelah topik ditentukan
+    User ||--o{ Peminjaman : mengajukan
+    User ||--o{ Peminjaman : memproses
+    User ||--o{ UnitAlat : peminjam_terakhir
+    User ||--o{ AuditLog : melakukan
+    Kategori ||--o{ Alat : mengelompokkan
+    Alat ||--o{ UnitAlat : memiliki
+    Alat ||--o{ DetailPeminjaman : dipinjam_dalam
+    Alat ||--o{ KitItem : tersusun_dalam
+    Kit ||--o{ KitItem : berisi
+    Peminjaman ||--|{ DetailPeminjaman : memuat
+
+    User {
+        string id PK
+        string email UK
+        string role
+        int trustScore
+    }
+    Kategori {
+        string id PK
+        string nama UK
+    }
+    Alat {
+        string id PK
+        string kategoriId FK
+        int stokTotal
+        int stokTersedia
+        boolean lacakUnit
+    }
+    UnitAlat {
+        string id PK
+        string kode UK
+        string alatId FK
+        StatusUnit status
+        string peminjamTerakhirId FK
+    }
+    Kit {
+        string id PK
+        string nama UK
+    }
+    KitItem {
+        string kitId PK
+        string alatId PK
+        int jumlah
+    }
+    Peminjaman {
+        string id PK
+        string userId FK
+        StatusPeminjaman status
+        datetime tanggalPinjam
+        datetime tanggalKembali
+        string diprosesOlehId FK
+    }
+    DetailPeminjaman {
+        string id PK
+        string peminjamanId FK
+        string alatId FK
+        int jumlah
+    }
+    AuditLog {
+        string id PK
+        string userId FK
+        string aksi
+        string entitas
+        string entitasId
+        json dataSebelum
+        json dataSesudah
+    }
 ```
+
+| Syarat brief | Dipenuhi oleh |
+|---|---|
+| Minimal 4 tabel | 9 tabel: `User`, `Kategori`, `Alat`, `UnitAlat`, `Kit`, `KitItem`, `Peminjaman`, `DetailPeminjaman`, `AuditLog` |
+| Relasi induk–detail | `Peminjaman` 1–N `DetailPeminjaman` |
+| Many-to-many lewat tabel penghubung | `Kit` N–M `Alat` lewat `KitItem` (PK komposit `kitId + alatId`) |
+| Cegah item duplikat | `@@unique([peminjamanId, alatId])` pada `DetailPeminjaman` |
+| Log aktivitas | `AuditLog` (data sebelum & sesudah dalam JSON, ditulis di dalam `prisma.$transaction`) |
 
 ---
 
@@ -102,18 +198,40 @@ Rencana uji lengkap dan status verifikasi seluruh 16 skenario (T-C1 s.d. T-C16) 
 
 ## 6. Kontribusi Setiap Anggota (Kelompok 4 Mahasiswa)
 
+> NRP dan nama lengkap silakan dilengkapi masing-masing anggota.
+
 | No | Nama | NRP | Peran & Kontribusi |
 | -- | ---- | --- | ------------------ |
-| 1  |      |     |                    |
-| 2  |      |     |                    |
-| 3  |      |     |                    |
-| 4  |      |     |                    |
+| 1  | Michiko Satriyo |      | **A — Katalog & Inventaris + Tech Lead.** Skema Prisma, migrasi, dan seed (kategori, alat, unit, kit, user). CRUD Kategori & Alat (backend + halaman daftar/detail/formulir), endpoint search/filter/sort/pagination, dropdown, serta ERD. |
+| 2  | Ali Yarad |      | **B — Pengajuan, Keranjang & Penjadwalan.** Endpoint pengajuan user: keranjang multi-item (`Peminjaman` + `DetailPeminjaman`), validasi stok/tanggal/item duplikat, dan Booking Calendar cek jadwal bentrok (P1). _Halaman UI `/peminjaman*` masih dalam pengerjaan._ |
+| 3  | Akbar Reyhan Fabian Susanto |      | **C — Operasional Admin & Serah Terima.** State machine 4 status, transaksi atomik setujui/tolak/kembalikan (`prisma.$transaction` + `stok.service` + `logAudit` + `recomputeTrustScore`), UI admin daftar/detail, Admin Kanban Board (P1), dan bukti uji T-C1..T-C16. |
+| 4  | Muhammad Syadzili Abdul Muhyi |      | **D — Keamanan, Otomasi & Dashboard.** Autentikasi JWT + role `ADMIN`/`USER` (`requireAuth`/`requireRole`), `ProtectedRoute`/`AdminRoute`, helper `logAudit` + halaman Audit Trail, Dashboard Monitoring (agregat DB + auto-refresh), Trust Score & Auto-Approve (P1), dan Automated Overdue Reminder (P1). |
 
 ---
 
 ## 7. Tangkapan Layar Aplikasi
 
-_(Tambahkan screenshot halaman daftar, detail, formulir, dan dashboard monitoring di sini)_
+Simpan gambar di `docs/screenshots/` dengan nama file di bawah, lalu tautkan di sini.
+
+> Catatan: baris `05` dan `06` (halaman user `/peminjaman*`) menunggu UI Modul B selesai.
+
+| File | Halaman | Akun | Yang ditampilkan |
+| --- | --- | --- | --- |
+| `01-login.png` | `/login` | — | Form login |
+| `02-katalog.png` | `/alat` | USER | Daftar alat + search/filter/pagination |
+| `03-alat-detail.png` | `/alat/:id` | USER | Detail alat + pinout/datasheet/starter code |
+| `04-kategori.png` | `/kategori` | ADMIN | Daftar kategori + tombol aksi |
+| `05-form-pengajuan.png` | `/peminjaman/baru` | USER | Keranjang + rentang tanggal + cek ketersediaan |
+| `06-pengajuan-saya.png` | `/peminjaman` | USER | Daftar pengajuan + filter status |
+| `07-admin-tabel.png` | `/admin/peminjaman` | ADMIN | Daftar pengajuan (tabel, search/sort/pagination) |
+| `08-admin-kanban.png` | `/admin/peminjaman?view=kanban` | ADMIN | Kanban Board 4 kolom |
+| `09-admin-detail.png` | `/admin/peminjaman/:id` | ADMIN | Detail + tombol aksi + riwayat audit |
+| `10-dashboard.png` | `/admin` | ADMIN | Dashboard monitoring (per status & kategori) |
+| `11-audit-trail.png` | `/admin/audit` | ADMIN | Daftar log audit + detail before/after |
+| `12-trust-score.png` | `/admin/trust` | ADMIN | Trust score + rincian riwayat |
+| `13-reminder.png` | `/admin/reminder` | ADMIN | Daftar terlambat + tombol Jalankan Sekarang |
+
+_Contoh penulisan setelah file tersedia:_ `![Katalog](docs/screenshots/02-katalog.png)`
 
 ---
 
@@ -167,5 +285,32 @@ _(Tambahkan screenshot halaman daftar, detail, formulir, dan dashboard monitorin
   - `POST /api/peminjaman/:id/setujui`: klaim status `DIAJUKAN` → kurangi stok semua item via `stok.service.ts` (rollback seluruh perubahan bila 1 item kurang) → tulis `AuditLog`.
   - `POST /api/peminjaman/:id/tolak`: klaim status `DIAJUKAN` → simpan `alasanTolak` → tulis `AuditLog` → hitung ulang `trustScore`.
   - `POST /api/peminjaman/:id/kembalikan`: klaim status `DISETUJUI` → tambah stok via `stok.service.ts` → tulis `AuditLog` → hitung ulang `trustScore`.
-- **UI Admin**: `/admin/peminjaman` (search, filter status dari `/api/dropdown/status-peminjaman`, sort, pagination) dan `/admin/peminjaman/:id` (detail item + stok real-time, aksi persetujuan/penolakan/pengembalian, riwayat audit).
+- **UI Admin**: `/admin/peminjaman` (search, filter status dari `/api/dropdown/status-peminjaman`, sort, pagination, serta **toggle Kanban Board** lewat `?view=kanban`) dan `/admin/peminjaman/:id` (detail item + stok real-time, aksi persetujuan/penolakan/pengembalian, riwayat audit).
+- **Admin Kanban Board (P1)**: `/admin/peminjaman?view=kanban` — 4 kolom sesuai status; setiap geseran kartu memanggil endpoint transisi yang sama (`/setujui`, `/tolak`, `/kembalikan`), bukan jalur baru. Transisi ilegal diblokir di UI, dan penolakan memunculkan modal alasan.
 - **Rencana Uji**: [`docs/test-plan.md`](docs/test-plan.md).
+
+---
+
+## 10. Katalog & Inventaris (Anggota A)
+
+- **Model data hibrida**: `Alat.stokTotal` / `Alat.stokTersedia` adalah sumber kebenaran transaksi; `UnitAlat`
+  hanya dipakai untuk alat `lacakUnit = true` (mis. ESP32, Arduino). Detail di [`docs/ERD.md`](docs/ERD.md).
+- **CRUD Kategori**: `GET/POST/PUT/DELETE /api/kategori` — hapus ditolak `409 HAS_DEPENDENCIES` bila masih punya alat.
+- **CRUD Alat**: `GET/POST/PUT/DELETE /api/alat` — daftar mendukung `search`, `kategoriId`, `lacakUnit`, `tersedia`,
+  `sortBy` (`nama`, `stokTersedia`, `createdAt`), `sortOrder`, `page`, `limit`. Detail memuat pinout/datasheet/starter code.
+- **Dropdown dari backend**: `/api/dropdown/kategori`, `/status-unit`, `/status-peminjaman`, `/alat`.
+- **UI**: `/kategori` (daftar + form), `/alat` (daftar dengan filter), `/alat/:id` (detail), `/alat/baru` & `/alat/:id/edit` (formulir).
+
+---
+
+## 11. Pengajuan & Penjadwalan User (Anggota B)
+
+- **Endpoint user** (`requireAuth`, hanya data milik sendiri):
+  - `GET /api/peminjaman/saya` — daftar pengajuan + filter `status`, sort, pagination.
+  - `POST /api/peminjaman` — membuat pengajuan multi-item (`items[{ alatId, jumlah }]`), status awal `DIAJUKAN`.
+  - `GET/PUT/DELETE /api/peminjaman/:id` — detail, ubah, dan batalkan pengajuan; hanya saat status `DIAJUKAN`.
+- **Validasi backend**: jumlah tidak melebihi stok tersedia, `tanggalKembali >= tanggalPinjam`, dan item tidak duplikat
+  (dijaga `@@unique([peminjamanId, alatId])`).
+- **Booking Calendar (P1)**: `GET /api/peminjaman/ketersediaan?alatIds=..&tanggalPinjam=..&tanggalKembali=..`
+  mengembalikan `sisaUntukRentang` dan `jadwalBentrok[]`, sehingga jadwal yang bertabrakan ditolak dari data tersimpan;
+  `GET /api/peminjaman/jadwal` menampilkan jadwal per alat.
