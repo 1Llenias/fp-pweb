@@ -409,7 +409,11 @@ export async function createPeminjaman(
           ...serializePeminjamanAudit(created),
           autoApproved: true,
           trustScore: autoApprove.skor,
-          perubahanStok,
+          perubahanStok: perubahanStok.map((p) => ({
+            alatId: p.alatId,
+            sebelum: p.sebelum,
+            sesudah: p.sesudah,
+          })),
           ...(Object.keys(unitDipinjam).length > 0 ? { unitDipinjam } : {}),
         },
         alasan: `Auto-approve otomatis (Trust Score ${autoApprove.skor})`,

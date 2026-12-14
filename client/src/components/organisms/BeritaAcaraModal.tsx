@@ -123,7 +123,7 @@ export function BeritaAcaraModal({
             <div className="flex flex-col items-end gap-1">
               <Badge tone={display.tone}>{display.label}</Badge>
               {peminjaman.diprosesPada && !peminjaman.diprosesOlehId && (
-                <Badge tone="info">Auto-Approve</Badge>
+                <Badge tone="neutral">Auto-Approve</Badge>
               )}
             </div>
           </div>

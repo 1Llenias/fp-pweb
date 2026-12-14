@@ -108,7 +108,7 @@ export function VerifyBeritaAcaraPage() {
                   <Badge tone={getDisplayStatus(data.status, data.tanggalKembali).tone}>
                     {getDisplayStatus(data.status, data.tanggalKembali).label}
                   </Badge>
-                  {data.autoApproved && <Badge tone="info">Auto-Approve</Badge>}
+                  {data.autoApproved && <Badge tone="neutral">Auto-Approve</Badge>}
                 </div>
                 <Typography variant="h2" className="mt-3">
                   Berita Acara Peminjaman Alat Lab IoT

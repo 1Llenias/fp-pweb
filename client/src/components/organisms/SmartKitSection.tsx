@@ -55,7 +55,7 @@ export function SmartKitSection() {
         <div>
           <div className="flex items-center gap-2">
             <Typography variant="h3">Smart Kit (Bundling Proyek)</Typography>
-            <Badge tone="info">{kits.length} Paket</Badge>
+            <Badge tone="neutral">{kits.length} Paket</Badge>
           </div>
           <p className="mt-0.5 text-xs text-slate-600">
             Pinjam seluruh komponen penyusun proyek IoT dalam satu klik langsung ke keranjang.

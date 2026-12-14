@@ -148,7 +148,7 @@ export function PengajuanDetailPage() {
                   {getDisplayStatus(peminjaman.status, peminjaman.tanggalKembali).label}
                 </Badge>
                 {peminjaman.diprosesPada && !peminjaman.diprosesOlehId && (
-                  <Badge tone="info">Auto-Approve</Badge>
+                  <Badge tone="neutral">Auto-Approve</Badge>
                 )}
               </div>
               <Typography variant="caption">
