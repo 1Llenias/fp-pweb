@@ -17,6 +17,7 @@ import type {
   PeminjamanInputParsed,
   PeminjamanSayaFilter,
 } from '../validators/peminjaman.schema.js';
+import { logAudit } from './audit.service.js';
 import { cariKekuranganStok, type DbClient } from './stok.service.js';
 
 export const PEMINJAMAN_SAYA_SORTABLE = [
@@ -321,6 +322,22 @@ export async function getPeminjaman(id: string, auth: AuthTokenPayload): Promise
   return toPeminjaman(row);
 }
 
+function serializePeminjamanAudit(row: {
+  status: string;
+  tanggalPinjam: Date;
+  tanggalKembali: Date;
+  keperluan: string | null;
+  detail: Array<{ alatId: string; jumlah: number }>;
+}) {
+  return {
+    status: row.status,
+    tanggalPinjam: row.tanggalPinjam.toISOString(),
+    tanggalKembali: row.tanggalKembali.toISOString(),
+    keperluan: row.keperluan,
+    items: row.detail.map((d) => ({ alatId: d.alatId, jumlah: d.jumlah })),
+  };
+}
+
 export async function createPeminjaman(
   userId: string,
   input: PeminjamanInputParsed,
@@ -328,7 +345,7 @@ export async function createPeminjaman(
   const row = await prisma.$transaction(async (tx) => {
     await validasiAlatStokDanJadwal(tx, input);
 
-    return tx.peminjaman.create({
+    const created = await tx.peminjaman.create({
       data: {
         userId,
         status: 'DIAJUKAN',
@@ -344,6 +361,16 @@ export async function createPeminjaman(
       },
       include: peminjamanInclude,
     });
+
+    await logAudit(tx, {
+      userId,
+      aksi: 'PEMINJAMAN_DIBUAT',
+      entitas: 'Peminjaman',
+      entitasId: created.id,
+      dataSesudah: serializePeminjamanAudit(created),
+    });
+
+    return created;
   });
 
   return toPeminjaman(row);
@@ -357,7 +384,15 @@ export async function updatePeminjaman(
   const row = await prisma.$transaction(async (tx) => {
     const lama = await tx.peminjaman.findUnique({
       where: { id },
-      select: { id: true, userId: true, status: true },
+      select: {
+        id: true,
+        userId: true,
+        status: true,
+        tanggalPinjam: true,
+        tanggalKembali: true,
+        keperluan: true,
+        detail: { select: { alatId: true, jumlah: true }, orderBy: { id: 'asc' } },
+      },
     });
 
     if (!lama || lama.userId !== userId) {
@@ -376,7 +411,7 @@ export async function updatePeminjaman(
 
     await tx.detailPeminjaman.deleteMany({ where: { peminjamanId: id } });
 
-    return tx.peminjaman.update({
+    const updated = await tx.peminjaman.update({
       where: { id },
       data: {
         tanggalPinjam: input.tanggalPinjam,
@@ -391,6 +426,17 @@ export async function updatePeminjaman(
       },
       include: peminjamanInclude,
     });
+
+    await logAudit(tx, {
+      userId,
+      aksi: 'PEMINJAMAN_DIUBAH',
+      entitas: 'Peminjaman',
+      entitasId: id,
+      dataSebelum: serializePeminjamanAudit(lama),
+      dataSesudah: serializePeminjamanAudit(updated),
+    });
+
+    return updated;
   });
 
   return toPeminjaman(row);
@@ -400,7 +446,15 @@ export async function deletePeminjaman(id: string, userId: string): Promise<void
   await prisma.$transaction(async (tx) => {
     const lama = await tx.peminjaman.findUnique({
       where: { id },
-      select: { id: true, userId: true, status: true },
+      select: {
+        id: true,
+        userId: true,
+        status: true,
+        tanggalPinjam: true,
+        tanggalKembali: true,
+        keperluan: true,
+        detail: { select: { alatId: true, jumlah: true }, orderBy: { id: 'asc' } },
+      },
     });
 
     if (!lama || lama.userId !== userId) {
@@ -416,6 +470,14 @@ export async function deletePeminjaman(id: string, userId: string): Promise<void
     }
 
     await tx.peminjaman.delete({ where: { id } });
+
+    await logAudit(tx, {
+      userId,
+      aksi: 'PEMINJAMAN_DIBATALKAN',
+      entitas: 'Peminjaman',
+      entitasId: id,
+      dataSebelum: serializePeminjamanAudit(lama),
+    });
   });
 }
 

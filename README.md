@@ -298,6 +298,9 @@ _Contoh penulisan setelah file tersedia:_ `![Katalog](docs/screenshots/02-katalo
 - **CRUD Alat**: `GET/POST/PUT/DELETE /api/alat` — daftar mendukung `search`, `kategoriId`, `lacakUnit`, `tersedia`,
   `sortBy` (`nama`, `stokTersedia`, `createdAt`), `sortOrder`, `page`, `limit`. Detail memuat pinout/datasheet/starter code.
 - **Dropdown dari backend**: `/api/dropdown/kategori`, `/status-unit`, `/status-peminjaman`, `/alat`.
+- **Smart Kit / bundling (P1, API-only)**: `GET/POST/PUT/DELETE /api/kit` dan `GET /api/kit/:id/ketersediaan?jumlah=2`.
+  Kit adalah "resep" paket alat; `tersedia` dihitung dari `stokTersedia` tiap komponen. Halaman UI belum dibuat,
+  jadi fitur ini didemokan lewat REST client (semua endpoint butuh login; ubah data hanya `ADMIN`).
 - **UI**: `/kategori` (daftar + form), `/alat` (daftar dengan filter), `/alat/:id` (detail), `/alat/baru` & `/alat/:id/edit` (formulir).
 - **Unit Tracking (P1)**: `GET/POST /api/alat/:id/unit`, `PUT` dan `DELETE /api/unit/:unitId`, serta
   `PATCH /api/unit/:unitId/status`. Khusus alat `lacakUnit = true`: `stokTotal` = jumlah semua unit dan
