@@ -85,13 +85,116 @@ function transisiDitolak(statusSekarang: string, aksi: string): AppError {
   );
 }
 
+type ItemPeminjaman = {
+  alatId: string;
+  jumlah: number;
+  alat: { nama: string; lacakUnit: boolean };
+};
+
+async function pilihUnitReady(
+  tx: Prisma.TransactionClient,
+  item: ItemPeminjaman,
+): Promise<Array<{ id: string; kode: string }>> {
+  const unit = await tx.unitAlat.findMany({
+    where: { alatId: item.alatId, status: 'READY' },
+    orderBy: { kode: 'asc' }, // deterministik: kode terkecil keluar lebih dulu
+    take: item.jumlah,
+    select: { id: true, kode: true },
+  });
+  if (unit.length !== item.jumlah) {
+    throw new AppError(
+      409,
+      ErrorCodes.INSUFFICIENT_STOCK,
+      `Unit READY ${item.alat.nama} tidak mencukupi (butuh ${item.jumlah}, tersedia ${unit.length})`,
+      { alatId: item.alatId, butuh: item.jumlah, unitReady: unit.length },
+    );
+  }
+  return unit;
+}
+
+async function tandaiUnitDipinjam(
+  tx: Prisma.TransactionClient,
+  item: ItemPeminjaman,
+  userId: string,
+): Promise<string[]> {
+  const unit = await pilihUnitReady(tx, item);
+
+  // Syarat `status: READY` di where mencegah unit yang sama diambil dua transaksi sekaligus.
+  const hasil = await tx.unitAlat.updateMany({
+    where: { id: { in: unit.map((u) => u.id) }, status: 'READY' },
+    data: { status: 'DIPINJAM', peminjamTerakhirId: userId },
+  });
+  if (hasil.count !== unit.length) {
+    throw new AppError(
+      409,
+      ErrorCodes.CONFLICT,
+      `Status unit ${item.alat.nama} baru saja diubah proses lain, silakan coba lagi`,
+      { alatId: item.alatId },
+    );
+  }
+
+  return unit.map((u) => u.kode);
+}
+
+async function tandaiUnitDikembalikan(
+  tx: Prisma.TransactionClient,
+  item: ItemPeminjaman,
+  userId: string,
+): Promise<string[]> {
+  // Prioritas: unit yang terakhir dipinjam user ini.
+  const milikPeminjam = await tx.unitAlat.findMany({
+    where: { alatId: item.alatId, status: 'DIPINJAM', peminjamTerakhirId: userId },
+    orderBy: { kode: 'asc' },
+    take: item.jumlah,
+    select: { id: true, kode: true },
+  });
+
+  // Fallback: pengajuan yang disetujui sebelum fitur ini ada tidak punya unit berstatus
+  // DIPINJAM, jadi ambil unit DIPINJAM lain pada alat yang sama agar pengembalian tetap
+  // bisa selesai. Kalau unit tetap kurang, stok tetap dikembalikan (stok adalah sumber
+  // kebenaran transaksi) — jangan gagalkan pengembalian hanya karena data unit menyimpang.
+  const sisa = item.jumlah - milikPeminjam.length;
+  const pelengkap =
+    sisa > 0
+      ? await tx.unitAlat.findMany({
+          where: {
+            alatId: item.alatId,
+            status: 'DIPINJAM',
+            id: { notIn: milikPeminjam.map((u) => u.id) },
+          },
+          orderBy: { kode: 'asc' },
+          take: sisa,
+          select: { id: true, kode: true },
+        })
+      : [];
+
+  const terpilih = [...milikPeminjam, ...pelengkap];
+  if (terpilih.length === 0) {
+    return [];
+  }
+
+  // peminjamTerakhirId sengaja dipertahankan sebagai riwayat pemakaian unit
+  // (dipakai juga oleh deleteUnit untuk menolak hapus unit yang pernah dipinjam).
+  await tx.unitAlat.updateMany({
+    where: { id: { in: terpilih.map((u) => u.id) } },
+    data: { status: 'READY' },
+  });
+
+  return terpilih.map((u) => u.kode);
+}
+
 async function ambilPeminjamanTx(tx: Prisma.TransactionClient, id: string) {
   const row = await tx.peminjaman.findUnique({
     where: { id },
     include: {
       detail: {
         orderBy: { alatId: 'asc' },
-        select: { alatId: true, jumlah: true },
+        select: {
+          alatId: true,
+          jumlah: true,
+          // Dipakai sinkronisasi unit (P1 Unit Tracking): hanya alat lacakUnit yang punya unit.
+          alat: { select: { nama: true, lacakUnit: true } },
+        },
       },
     },
   });
@@ -137,7 +240,8 @@ export async function listPeminjamanAdmin(
 // Menyetujui pengajuan dalam 1 transaksi atomik:
 // 1. Klaim status DIAJUKAN -> DISETUJUI (cegah persetujuan ganda).
 // 2. Kurangi stok semua item via stok.service (rollback otomatis bila 1 item kurang).
-// 3. Catat AuditLog.
+// 3. Untuk alat lacakUnit: tandai unit READY -> DIPINJAM (tanpa mengubah stok lagi).
+// 4. Catat AuditLog.
 export async function setujuiPeminjaman(id: string, adminUserId: string): Promise<Peminjaman> {
   return prisma.$transaction(async (tx) => {
     const sebelum = await ambilPeminjamanTx(tx, id);
@@ -160,6 +264,7 @@ export async function setujuiPeminjaman(id: string, adminUserId: string): Promis
     }
 
     const perubahanStok: Array<{ alatId: string; sebelum: number; sesudah: number }> = [];
+    const perubahanUnit: Array<{ alatId: string; status: 'DIPINJAM'; unit: string[] }> = [];
     for (const item of sebelum.detail) {
       const hasil = await kurangiStok(tx, item.alatId, item.jumlah);
       perubahanStok.push({
@@ -167,6 +272,11 @@ export async function setujuiPeminjaman(id: string, adminUserId: string): Promis
         sebelum: hasil.sebelum,
         sesudah: hasil.sesudah,
       });
+
+      if (item.alat.lacakUnit) {
+        const unit = await tandaiUnitDipinjam(tx, item, sebelum.userId);
+        perubahanUnit.push({ alatId: item.alatId, status: 'DIPINJAM', unit });
+      }
     }
 
     await logAudit(tx, {
@@ -180,6 +290,7 @@ export async function setujuiPeminjaman(id: string, adminUserId: string): Promis
         diprosesOlehId: adminUserId,
         diprosesPada: sekarang.toISOString(),
         stok: perubahanStok,
+        unit: perubahanUnit,
       },
     });
 
@@ -246,7 +357,8 @@ export async function tolakPeminjaman(
 // Mencatat pengembalian pengajuan berstatus DISETUJUI dalam 1 transaksi:
 // 1. Klaim DISETUJUI -> DIKEMBALIKAN (cegah pengembalian ganda).
 // 2. Tambah kembali stok tiap item via stok.service.
-// 3. Catat AuditLog & hitung ulang trust score peminjam.
+// 3. Untuk alat lacakUnit: tandai unit DIPINJAM -> READY (tanpa mengubah stok lagi).
+// 4. Catat AuditLog & hitung ulang trust score peminjam.
 export async function kembalikanPeminjaman(id: string, adminUserId: string): Promise<Peminjaman> {
   return prisma.$transaction(async (tx) => {
     const sebelum = await ambilPeminjamanTx(tx, id);
@@ -268,6 +380,7 @@ export async function kembalikanPeminjaman(id: string, adminUserId: string): Pro
     }
 
     const perubahanStok: Array<{ alatId: string; sebelum: number; sesudah: number }> = [];
+    const perubahanUnit: Array<{ alatId: string; status: 'READY'; unit: string[] }> = [];
     for (const item of sebelum.detail) {
       const hasil = await tambahStok(tx, item.alatId, item.jumlah);
       perubahanStok.push({
@@ -275,6 +388,13 @@ export async function kembalikanPeminjaman(id: string, adminUserId: string): Pro
         sebelum: hasil.sebelum,
         sesudah: hasil.sesudah,
       });
+
+      if (item.alat.lacakUnit) {
+        const unit = await tandaiUnitDikembalikan(tx, item, sebelum.userId);
+        if (unit.length > 0) {
+          perubahanUnit.push({ alatId: item.alatId, status: 'READY', unit });
+        }
+      }
     }
 
     await logAudit(tx, {
@@ -287,6 +407,7 @@ export async function kembalikanPeminjaman(id: string, adminUserId: string): Pro
         status: 'DIKEMBALIKAN',
         dikembalikanPada: sekarang.toISOString(),
         stok: perubahanStok,
+        unit: perubahanUnit,
       },
     });
 
