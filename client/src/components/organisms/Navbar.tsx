@@ -84,14 +84,6 @@ export function Navbar({ health, isHealthLoading, isHealthError }: NavbarProps) 
         )}
 
         <div className="flex items-center gap-2 sm:gap-3">
-          {user?.role === 'ADMIN' && (
-            <Link
-              to="/admin/peminjaman"
-              className="text-xs font-medium text-slate-300 hover:text-white sm:text-sm"
-            >
-              Pengajuan
-            </Link>
-          )}
           <StatusPill label={pill.label} tone={pill.tone} />
           {user && (
             <div className="hidden items-center gap-2 sm:flex">
