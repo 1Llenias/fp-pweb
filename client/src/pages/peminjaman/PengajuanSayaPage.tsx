@@ -213,7 +213,7 @@ export function PengajuanSayaPage() {
           <div className="space-y-4">
             <div className="overflow-x-auto rounded-xl border border-sky-100 bg-white shadow-[0_12px_28px_-14px_rgba(20,98,216,0.16)]">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-sky-100 bg-white shadow-xl/90 text-xs uppercase text-slate-500">
+                <thead className="border-b border-sky-100 bg-[#F4F8FF] text-xs uppercase text-slate-500">
                   <tr>
                     <th className="px-4 py-3">Kode & Keperluan</th>
                     <th className="px-4 py-3">Jadwal Pinjam</th>
