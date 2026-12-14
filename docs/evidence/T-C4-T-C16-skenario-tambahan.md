@@ -514,3 +514,35 @@ Respons (`200`):
   }
 }
 ```
+
+### Verifikasi ulang T-C16 pasca sinkronisasi Unit Tracking (`2026-12-14T17:23:19.240Z`)
+
+Setelah PR #22 (`feature/unit-sync-peminjaman`), PR #23, dan PR #24 ter-merge serta status `UNO-01` disinkronkan dengan `seed_pjm_4`:
+
+| Metrik | Query `count()` DB | Respons API | Cocok? |
+| --- | --- | --- | --- |
+| `totalPeminjaman` / `totalAlat` / `totalKategori` | 4 / 16 / 5 | 4 / 16 / 5 | ✅ |
+| `peminjamanPerStatus` (`DIAJUKAN` / `DISETUJUI` / `DITOLAK` / `DIKEMBALIKAN`) | 2 / 1 / 1 / 0 | 2 / 1 / 1 / 0 | ✅ |
+| `unitPerStatus` (`READY` / `DIPINJAM` / `MAINTENANCE` / `RUSAK`) | 3 / **1** / 1 / 0 | 3 / **1** / 1 / 0 | ✅ |
+
+---
+
+## T-C17 (A+C) — Sinkronisasi Unit Fisik `lacakUnit` saat Approve & Kembalikan ✅
+
+- **Tanggal & Waktu (UTC)**: `2026-12-14T17:23:19.240Z`
+- **ID Pengajuan Uji**: `cmxnjk0go0001ujw0mqbs18zs` (`seed_alat_esp32`, `jumlah: 1`, peminjam `mahasiswa2@iotlab.test`)
+
+### Perubahan DB & Unit Fisik (`ESP32 DevKit V1`)
+
+| Tahap | `stokTersedia` | `ESP32-01` | `ESP32-02` | `ESP32-03` | `peminjamTerakhirId` (`ESP32-01`) |
+| --- | --- | --- | --- | --- | --- |
+| Sebelum Approve | 2 | `READY` | `READY` | `MAINTENANCE` | `null` |
+| Sesudah `POST .../setujui` (`200`) | **1** | **`DIPINJAM`** | `READY` | `MAINTENANCE` | `cmxgv5q1a0002lv5s5mmbe421` |
+| Sesudah `POST .../kembalikan` (`200`) | **2** | **`READY`** | `READY` | `MAINTENANCE` | `cmxgv5q1a0002lv5s5mmbe421` *(riwayat dipertahankan)* |
+
+### Baris `AuditLog` yang Dihasilkan (B + C + A terintegrasi)
+
+1. `PEMINJAMAN_DIBUAT` (`cmxnjk0xb0005ujw0xd25i1m0`) — dicatat oleh Modul B saat pengajuan dibuat.
+2. `PEMINJAMAN_DISETUJUI` (`cmxnjk1ux0007ujw0l4zi86qx`) — `stok: 2 -> 1`, `unit: [{ alatId: "seed_alat_esp32", status: "DIPINJAM", unit: ["ESP32-01"] }]`.
+3. `PEMINJAMAN_DIKEMBALIKAN` (`cmxnjk2o30009ujw034xawhug`) — `stok: 1 -> 2`, `unit: [{ alatId: "seed_alat_esp32", status: "READY", unit: ["ESP32-01"] }]`.
+
