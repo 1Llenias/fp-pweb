@@ -8,6 +8,7 @@ import type {
   UnitStatusParsed,
   UnitUpdateParsed,
 } from '../validators/unit.schema.js';
+import { logAudit } from './audit.service.js';
 import { sesuaikanStok } from './stok.service.js';
 
 // ATURAN STOK ALAT BERUNIT (konsisten dengan seed):
@@ -89,7 +90,11 @@ export async function listUnit(alatId: string): Promise<UnitAlat[]> {
   return rows.map(toUnit);
 }
 
-export async function createUnit(alatId: string, input: UnitCreateParsed): Promise<UnitAlat> {
+export async function createUnit(
+  alatId: string,
+  input: UnitCreateParsed,
+  userId: string,
+): Promise<UnitAlat> {
   const alat = await ambilAlat(alatId);
   if (!alat.lacakUnit) {
     throw new AppError(409, ERR.konflik, 'Alat ini tidak melacak unit', {
@@ -98,7 +103,7 @@ export async function createUnit(alatId: string, input: UnitCreateParsed): Promi
   }
   await pastikanKodeUnik(input.kode);
 
-  // Unit baru dan penyesuaian stok dalam satu transaksi.
+  // Unit baru, penyesuaian stok, dan audit log dalam satu transaksi.
   const row = await prisma.$transaction(async (tx) => {
     const unit = await tx.unitAlat.create({
       data: {
@@ -109,26 +114,59 @@ export async function createUnit(alatId: string, input: UnitCreateParsed): Promi
       },
       include: withPeminjam,
     });
-    await sesuaikanStok(tx, alatId, 1, kontribusi(input.status));
+    const stok = await sesuaikanStok(tx, alatId, 1, kontribusi(input.status));
+    await logAudit(tx, {
+      userId,
+      aksi: 'UNIT_DIBUAT',
+      entitas: 'UnitAlat',
+      entitasId: unit.id,
+      dataSesudah: {
+        kode: unit.kode,
+        status: unit.status,
+        catatanKondisi: unit.catatanKondisi,
+        alatId,
+        stokTotal: stok.stokTotal.sesudah,
+        stokTersedia: stok.stokTersedia.sesudah,
+      },
+    });
     return unit;
   });
   return toUnit(row);
 }
 
-export async function updateUnit(unitId: string, input: UnitUpdateParsed): Promise<UnitAlat> {
+export async function updateUnit(
+  unitId: string,
+  input: UnitUpdateParsed,
+  userId: string,
+): Promise<UnitAlat> {
   const lama = await ambilUnit(unitId);
   if (input.kode !== lama.kode) {
     await pastikanKodeUnik(input.kode, unitId);
   }
-  const row = await prisma.unitAlat.update({
-    where: { id: unitId },
-    data: { kode: input.kode, catatanKondisi: input.catatanKondisi },
-    include: withPeminjam,
+  const row = await prisma.$transaction(async (tx) => {
+    const updated = await tx.unitAlat.update({
+      where: { id: unitId },
+      data: { kode: input.kode, catatanKondisi: input.catatanKondisi },
+      include: withPeminjam,
+    });
+    await logAudit(tx, {
+      userId,
+      aksi: 'UNIT_DIUBAH',
+      entitas: 'UnitAlat',
+      entitasId: unitId,
+      dataSebelum: { kode: lama.kode, catatanKondisi: lama.catatanKondisi },
+      dataSesudah: { kode: updated.kode, catatanKondisi: updated.catatanKondisi },
+    });
+    return updated;
   });
   return toUnit(row);
 }
 
-export async function setStatusUnit(unitId: string, input: UnitStatusParsed): Promise<UnitAlat> {
+export async function setStatusUnit(
+  unitId: string,
+  input: UnitStatusParsed,
+  userId: string,
+): Promise<UnitAlat> {
   const unit = await ambilUnit(unitId);
 
   if (input.status === 'DIPINJAM') {
@@ -147,15 +185,16 @@ export async function setStatusUnit(unitId: string, input: UnitStatusParsed): Pr
   const delta = kontribusi(input.status) - kontribusi(unit.status);
 
   // Perubahan status tidak memengaruhi stok (misal MAINTENANCE -> RUSAK): cukup perbarui unit.
-  if (unit.status === input.status && input.catatanKondisi === undefined) {
+  if (
+    unit.status === input.status &&
+    (input.catatanKondisi === undefined || input.catatanKondisi === unit.catatanKondisi)
+  ) {
     return toUnit(unit);
   }
 
   const row = await prisma.$transaction(async (tx) => {
-    if (delta !== 0) {
-      await sesuaikanStok(tx, unit.alatId, 0, delta);
-    }
-    return tx.unitAlat.update({
+    const stok = delta !== 0 ? await sesuaikanStok(tx, unit.alatId, 0, delta) : null;
+    const updated = await tx.unitAlat.update({
       where: { id: unitId },
       data: {
         status: input.status,
@@ -163,11 +202,24 @@ export async function setStatusUnit(unitId: string, input: UnitStatusParsed): Pr
       },
       include: withPeminjam,
     });
+    await logAudit(tx, {
+      userId,
+      aksi: 'UNIT_STATUS_DIUBAH',
+      entitas: 'UnitAlat',
+      entitasId: unitId,
+      dataSebelum: { status: unit.status, catatanKondisi: unit.catatanKondisi },
+      dataSesudah: {
+        status: updated.status,
+        catatanKondisi: updated.catatanKondisi,
+        ...(stok ? { stokTersedia: stok.stokTersedia.sesudah } : {}),
+      },
+    });
+    return updated;
   });
   return toUnit(row);
 }
 
-export async function deleteUnit(unitId: string): Promise<void> {
+export async function deleteUnit(unitId: string, userId: string): Promise<void> {
   const unit = await ambilUnit(unitId);
 
   if (unit.status === 'DIPINJAM') {
@@ -183,6 +235,17 @@ export async function deleteUnit(unitId: string): Promise<void> {
 
   await prisma.$transaction(async (tx) => {
     await tx.unitAlat.delete({ where: { id: unitId } });
-    await sesuaikanStok(tx, unit.alatId, -1, -kontribusi(unit.status));
+    const stok = await sesuaikanStok(tx, unit.alatId, -1, -kontribusi(unit.status));
+    await logAudit(tx, {
+      userId,
+      aksi: 'UNIT_DIHAPUS',
+      entitas: 'UnitAlat',
+      entitasId: unitId,
+      dataSebelum: { kode: unit.kode, status: unit.status, alatId: unit.alatId },
+      dataSesudah: {
+        stokTotal: stok.stokTotal.sesudah,
+        stokTersedia: stok.stokTersedia.sesudah,
+      },
+    });
   });
 }
