@@ -89,6 +89,8 @@ export interface Kit {
   id: string;
   nama: string;
   deskripsi: string | null;
+  // Dihitung saat baca: true jika semua alat penyusun stoknya cukup untuk satu paket.
+  tersedia?: boolean;
   items: KitItem[];
   createdAt: string;
   updatedAt: string;
@@ -97,7 +99,6 @@ export interface Kit {
 export interface KitInput {
   nama: string;
   deskripsi?: string | null;
-  tersedia?: boolean; // true jika semua alat penyusun cukup untuk satu paket
   items: Array<{ alatId: string; jumlah: number }>;
 }
 
