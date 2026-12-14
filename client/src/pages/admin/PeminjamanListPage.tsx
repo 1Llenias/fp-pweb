@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import type { PaginatedResponse, Peminjaman, SelectOption, StatusPeminjaman } from '@fp-pweb/shared';
 import { Badge, Button, Input, Select, Typography } from '@/components/atoms';
 import { EmptyState, ErrorBanner, LoadingState, StatusPill } from '@/components/molecules';
+import { PeminjamanKanbanBoard } from '@/components/organisms';
 import { AppShell } from '@/components/templates/AppShell';
 import { useDebounce } from '@/hooks/useDebounce';
 import { getErrorMessage } from '@/lib/formErrors';
@@ -13,6 +14,9 @@ import { peminjamanService } from '@/services/peminjaman.service';
 import type { PeminjamanSortBy } from '@/types/peminjaman.types';
 
 const PAGE_SIZE = 10;
+const KANBAN_LIMIT = 100;
+
+type ViewMode = 'table' | 'kanban';
 
 const SORT_OPTIONS = [
   { value: 'createdAt:desc', label: 'Terbaru diajukan' },
@@ -31,6 +35,9 @@ function parseSort(value: string): { sortBy: PeminjamanSortBy; sortOrder: 'asc' 
 }
 
 export function PeminjamanListPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const viewMode: ViewMode = searchParams.get('view') === 'kanban' ? 'kanban' : 'table';
+
   const [searchInput, setSearchInput] = useState('');
   const search = useDebounce(searchInput.trim(), 300);
 
@@ -43,6 +50,17 @@ export function PeminjamanListPage() {
   const [data, setData] = useState<PaginatedResponse<Peminjaman> | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  function setViewMode(next: ViewMode) {
+    const nextParams = new URLSearchParams(searchParams);
+    if (next === 'kanban') {
+      nextParams.set('view', 'kanban');
+    } else {
+      nextParams.delete('view');
+    }
+    setSearchParams(nextParams, { replace: true });
+    setPage(1);
+  }
 
   useEffect(() => {
     let active = true;
@@ -70,9 +88,19 @@ export function PeminjamanListPage() {
     setError(null);
 
     const { sortBy, sortOrder } = parseSort(sortValue);
+    const effectiveStatus = viewMode === 'kanban' ? 'ALL' : status;
+    const effectivePage = viewMode === 'kanban' ? 1 : page;
+    const effectiveLimit = viewMode === 'kanban' ? KANBAN_LIMIT : PAGE_SIZE;
 
     peminjamanService
-      .list({ search, status, sortBy, sortOrder, page, limit: PAGE_SIZE })
+      .list({
+        search,
+        status: effectiveStatus,
+        sortBy,
+        sortOrder,
+        page: effectivePage,
+        limit: effectiveLimit,
+      })
       .then((result) => {
         if (active) setData(result);
       })
@@ -86,10 +114,10 @@ export function PeminjamanListPage() {
     return () => {
       active = false;
     };
-  }, [search, status, sortValue, page, reloadKey]);
+  }, [search, status, sortValue, page, reloadKey, viewMode]);
 
   const pagination = data?.pagination;
-  const isFiltered = Boolean(search) || status !== 'ALL';
+  const isFiltered = Boolean(search) || (viewMode === 'table' && status !== 'ALL');
   const startRow =
     pagination && pagination.total > 0 ? (pagination.page - 1) * pagination.limit + 1 : 0;
   const endRow = pagination ? Math.min(pagination.page * pagination.limit, pagination.total) : 0;
@@ -97,17 +125,47 @@ export function PeminjamanListPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <header className="space-y-2">
-          <Badge tone="neutral">Operasional Admin · Peminjaman</Badge>
-          <Typography variant="h1">Pengajuan Peminjaman</Typography>
-          <Typography variant="muted" className="max-w-2xl">
-            Daftar pengajuan dari seluruh peminjam. Setujui, tolak, atau catat pengembalian dari
-            halaman detail agar stok alat dan audit log diperbarui dalam satu transaksi.
-          </Typography>
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-2">
+            <Badge tone="neutral">Operasional Admin · Peminjaman</Badge>
+            <Typography variant="h1">Pengajuan Peminjaman</Typography>
+            <Typography variant="muted" className="max-w-2xl">
+              Daftar pengajuan dari seluruh peminjam. Setujui, tolak, atau catat pengembalian dari
+              tampilan tabel, papan Kanban drag-and-drop, maupun halaman detail agar stok alat dan
+              audit log diperbarui dalam satu transaksi.
+            </Typography>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Mode tampilan pengajuan"
+            className="inline-flex rounded-lg border border-slate-800 bg-slate-900/70 p-1"
+          >
+            <Button
+              size="sm"
+              variant={viewMode === 'table' ? 'primary' : 'ghost'}
+              onClick={() => setViewMode('table')}
+            >
+              Tabel
+            </Button>
+            <Button
+              size="sm"
+              variant={viewMode === 'kanban' ? 'primary' : 'ghost'}
+              onClick={() => setViewMode('kanban')}
+            >
+              Kanban Board
+            </Button>
+          </div>
         </header>
 
         <section className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/40 p-4">
-          <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto]">
+          <div
+            className={
+              viewMode === 'kanban'
+                ? 'grid gap-3 sm:grid-cols-[1fr_auto]'
+                : 'grid gap-3 sm:grid-cols-[1fr_auto_auto]'
+            }
+          >
             <div>
               <label
                 htmlFor="search"
@@ -122,30 +180,32 @@ export function PeminjamanListPage() {
                 placeholder="Nama peminjam, email, keperluan, atau kode verifikasi"
               />
             </div>
-            <div>
-              <label
-                htmlFor="status"
-                className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate-500"
-              >
-                Status
-              </label>
-              <Select
-                id="status"
-                value={status}
-                onChange={(event) => {
-                  setStatus(event.target.value as StatusPeminjaman | 'ALL');
-                  setPage(1);
-                }}
-                className="sm:w-44"
-              >
-                <option value="ALL">Semua status</option>
-                {statusOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </Select>
-            </div>
+            {viewMode === 'table' && (
+              <div>
+                <label
+                  htmlFor="status"
+                  className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate-500"
+                >
+                  Status
+                </label>
+                <Select
+                  id="status"
+                  value={status}
+                  onChange={(event) => {
+                    setStatus(event.target.value as StatusPeminjaman | 'ALL');
+                    setPage(1);
+                  }}
+                  className="sm:w-44"
+                >
+                  <option value="ALL">Semua status</option>
+                  {statusOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            )}
             <div>
               <label
                 htmlFor="sort"
@@ -202,6 +262,12 @@ export function PeminjamanListPage() {
 
         {isLoading && !data ? (
           <LoadingState label="Memuat pengajuan..." />
+        ) : viewMode === 'kanban' && data ? (
+          <PeminjamanKanbanBoard
+            items={data.items}
+            totalCount={data.pagination.total}
+            onTransitionSuccess={() => setReloadKey((key) => key + 1)}
+          />
         ) : !data || data.items.length === 0 ? (
           <EmptyState
             title="Tidak ada pengajuan"
