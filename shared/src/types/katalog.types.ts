@@ -89,6 +89,8 @@ export interface Kit {
   id: string;
   nama: string;
   deskripsi: string | null;
+  // Dihitung dari stok tiap komponen: true jika semua alat penyusun cukup untuk satu paket.
+  tersedia: boolean;
   items: KitItem[];
   createdAt: string;
   updatedAt: string;
