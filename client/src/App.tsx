@@ -21,6 +21,7 @@ import { TrustScorePage } from '@/pages/admin/TrustScorePage';
 import { PengajuanDetailPage } from '@/pages/peminjaman/PengajuanDetailPage';
 import { PengajuanFormPage } from '@/pages/peminjaman/PengajuanFormPage';
 import { PengajuanSayaPage } from '@/pages/peminjaman/PengajuanSayaPage';
+import { VerifyBeritaAcaraPage } from '@/pages/verify/VerifyBeritaAcaraPage';
 
 export function App() {
   return (
@@ -30,6 +31,7 @@ export function App() {
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/verify/:kode" element={<VerifyBeritaAcaraPage />} />
 
             <Route element={<ProtectedRoute />}>
               <Route path="/" element={<HomePage />} />

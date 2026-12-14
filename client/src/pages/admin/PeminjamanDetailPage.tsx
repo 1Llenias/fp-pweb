@@ -14,7 +14,9 @@ import {
   LoadingState,
   StatusPill,
 } from '@/components/molecules';
+import { BeritaAcaraModal } from '@/components/organisms/BeritaAcaraModal';
 import { AppShell } from '@/components/templates/AppShell';
+import { useAuth } from '@/context/AuthContext';
 import { ApiClientError } from '@/lib/apiClient';
 import { getErrorMessage, getFieldErrors } from '@/lib/formErrors';
 import { formatDate, formatDateTime } from '@/lib/format';
@@ -50,8 +52,10 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
 
 export function PeminjamanDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
 
   const [data, setData] = useState<Peminjaman | null>(null);
+  const [isBeritaAcaraOpen, setIsBeritaAcaraOpen] = useState(false);
   const [stokMap, setStokMap] = useState<Record<string, number>>({});
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -208,12 +212,35 @@ export function PeminjamanDetailPage() {
             <Badge tone="neutral">Detail pengajuan</Badge>
             <Badge tone="neutral">{formatKodePeminjaman(data)}</Badge>
             <StatusPill label={display.label} tone={display.tone} />
+            {data.diprosesPada && !data.diprosesOlehId && (
+              <Badge tone="neutral">Auto-Approve</Badge>
+            )}
           </div>
           <Typography variant="h1">Detail Pengajuan</Typography>
           <Typography variant="muted">
             Dibuat {formatDateTime(data.createdAt)} · {data.detail.length} jenis alat · {totalUnit}{' '}
-            unit · Verifikasi: <span className="font-mono text-xs">{data.kodeVerifikasi}</span>
+            unit · Verifikasi:{' '}
+            <Link
+              to={`/verify/${data.kodeVerifikasi}`}
+              target="_blank"
+              rel="noreferrer"
+              className="font-mono text-xs text-[#1462D8] hover:underline"
+            >
+              {data.kodeVerifikasi}
+            </Link>
           </Typography>
+          {(data.status === 'DISETUJUI' || data.status === 'DIKEMBALIKAN') && (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <Button size="sm" variant="secondary" onClick={() => setIsBeritaAcaraOpen(true)}>
+                Berita Acara &amp; TTD Digital
+              </Button>
+              <Link to={`/verify/${data.kodeVerifikasi}`} target="_blank" rel="noreferrer">
+                <Button size="sm" variant="ghost">
+                  Buka /verify Publik
+                </Button>
+              </Link>
+            </div>
+          )}
         </div>
 
         {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
@@ -405,6 +432,13 @@ export function PeminjamanDetailPage() {
           )}
         </section>
       </div>
+
+      <BeritaAcaraModal
+        isOpen={isBeritaAcaraOpen}
+        onClose={() => setIsBeritaAcaraOpen(false)}
+        peminjaman={data}
+        adminName={user?.name}
+      />
     </AppShell>
   );
 }

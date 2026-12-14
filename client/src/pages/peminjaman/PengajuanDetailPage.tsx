@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import type { Peminjaman } from '@fp-pweb/shared';
 import { Badge, Button, Typography } from '@/components/atoms';
 import { EmptyState, ErrorBanner, LoadingState } from '@/components/molecules';
+import { BeritaAcaraModal } from '@/components/organisms/BeritaAcaraModal';
 import { AppShell } from '@/components/templates/AppShell';
 import { useAuth } from '@/context/AuthContext';
 import { readFlash } from '@/lib/flash';
@@ -25,6 +26,7 @@ export function PengajuanDetailPage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [copiedMarkdown, setCopiedMarkdown] = useState(false);
+  const [isBeritaAcaraOpen, setIsBeritaAcaraOpen] = useState(false);
 
   useEffect(() => {
     if (!id) return undefined;
@@ -145,6 +147,9 @@ export function PengajuanDetailPage() {
                 <Badge tone={getDisplayStatus(peminjaman.status, peminjaman.tanggalKembali).tone}>
                   {getDisplayStatus(peminjaman.status, peminjaman.tanggalKembali).label}
                 </Badge>
+                {peminjaman.diprosesPada && !peminjaman.diprosesOlehId && (
+                  <Badge tone="neutral">Auto-Approve</Badge>
+                )}
               </div>
               <Typography variant="caption">
                 Diajukan pada {formatDateTime(peminjaman.createdAt)} · Kode verifikasi:{' '}
@@ -154,6 +159,15 @@ export function PengajuanDetailPage() {
 
             <div className="flex flex-wrap items-center gap-2">
               {tombolKembali}
+              {(peminjaman.status === 'DISETUJUI' || peminjaman.status === 'DIKEMBALIKAN') && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setIsBeritaAcaraOpen(true)}
+                >
+                  Berita Acara &amp; TTD
+                </Button>
+              )}
               {canModify && (
                 <>
                   <Button
@@ -283,6 +297,12 @@ export function PengajuanDetailPage() {
               </table>
             </div>
           </section>
+
+          <BeritaAcaraModal
+            isOpen={isBeritaAcaraOpen}
+            onClose={() => setIsBeritaAcaraOpen(false)}
+            peminjaman={peminjaman}
+          />
         </div>
       )}
     </AppShell>

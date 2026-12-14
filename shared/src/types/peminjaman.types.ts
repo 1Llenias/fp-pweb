@@ -67,3 +67,23 @@ export interface KetersediaanAlat {
   sisaUntukRentang: number;
   jadwalBentrok: JadwalSlotPeminjaman[];
 }
+
+export interface VerifikasiBeritaAcara {
+  id: string;
+  kodeVerifikasi: string;
+  status: StatusPeminjaman;
+  pemohonNama: string;
+  diprosesOlehNama: string | null;
+  autoApproved: boolean;
+  tanggalPinjam: string;
+  tanggalKembali: string;
+  keperluan: string | null;
+  diprosesPada: string | null;
+  dikembalikanPada: string | null;
+  createdAt: string;
+  detail: Array<{
+    alatId: string;
+    namaAlat: string;
+    jumlah: number;
+  }>;
+}

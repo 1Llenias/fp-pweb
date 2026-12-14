@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import type { Alat, PaginatedResponse } from '@fp-pweb/shared';
 import { Badge, Button, Input, Typography } from '@/components/atoms';
 import { EmptyState, ErrorBanner, LoadingState } from '@/components/molecules';
+import { SmartKitSection } from '@/components/organisms/SmartKitSection';
 import { AppShell } from '@/components/templates/AppShell';
 import { useAuth } from '@/context/AuthContext';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -158,6 +159,8 @@ export function AlatListPage() {
 
         {deleteError && <ErrorBanner message={deleteError} onDismiss={() => setDeleteError(null)} />}
         {kategori.error && <ErrorBanner message={`Pilihan kategori gagal dimuat: ${kategori.error}`} />}
+
+        <SmartKitSection />
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="min-w-0 flex-1 sm:max-w-xs">
