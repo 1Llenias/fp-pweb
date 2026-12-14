@@ -137,8 +137,10 @@ _(Tambahkan screenshot halaman daftar, detail, formulir, dan dashboard monitorin
 
 ### 8.4 Trust Score & Auto-Approve (P1)
 
-- Skor dihitung dari seluruh riwayat pengembalian: dasar 70, +8 per pengembalian tepat waktu,
-  −10 per peminjaman terlambat, −2 per hari terlambat, −5 per pengajuan ditolak (rentang 0–100).
+- Skor dihitung dari seluruh riwayat pengembalian: dasar 100, +5 per pengembalian tepat waktu,
+  −15 per peminjaman terlambat, −3 per hari terlambat, −40 per pengajuan ditolak (rentang 0–100).
+  Dengan aturan ini user tanpa pelanggaran = 100 (otomatis lolos ambang) dan satu pengajuan
+  ditolak = 60, konsisten dengan data seed.
 - Auto-approve hanya jika skor ≥ 80, tidak ada pinjaman terlambat, semua item bertanda `bolehAutoApprove`,
   total item ≤ 3, dan stok cukup.
 - Fungsi untuk modul lain: `recomputeTrustScore(tx, userId)` (panggil saat pengembalian) dan
