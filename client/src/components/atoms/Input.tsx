@@ -13,11 +13,11 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     <input
       ref={ref}
       className={cn(
-        'w-full rounded-lg border bg-slate-900/90 px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-500',
-        'transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-slate-950',
+        'w-full rounded-xl border bg-[#F8FBFF] px-3.5 py-2 text-sm text-slate-800 placeholder:text-slate-400',
+        'transition-colors focus:bg-white focus:outline-none focus:ring-2',
         hasError
-          ? 'border-rose-500/70 focus:border-rose-400 focus:ring-rose-400/50'
-          : 'border-slate-700/80 focus:border-indigo-400 focus:ring-indigo-400/50',
+          ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-200'
+          : 'border-slate-200 focus:border-[#1E7AE8] focus:ring-sky-200',
         'disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}

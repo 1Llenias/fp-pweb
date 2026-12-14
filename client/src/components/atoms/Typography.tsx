@@ -20,12 +20,12 @@ const defaultTag: Record<TextVariant, ElementType> = {
 };
 
 const variantClasses: Record<TextVariant, string> = {
-  h1: 'text-3xl font-bold tracking-tight text-white sm:text-4xl',
-  h2: 'text-xl font-semibold tracking-tight text-white',
-  h3: 'text-base font-semibold text-slate-100',
-  body: 'text-sm leading-relaxed text-slate-200',
-  muted: 'text-sm leading-relaxed text-slate-400',
-  caption: 'text-xs text-slate-400',
+  h1: 'text-3xl font-extrabold tracking-tight text-[#0F4CB8] sm:text-4xl',
+  h2: 'text-xl font-bold tracking-tight text-[#0F4CB8]',
+  h3: 'text-base font-bold text-slate-800',
+  body: 'text-sm leading-relaxed text-slate-700',
+  muted: 'text-sm leading-relaxed text-slate-500',
+  caption: 'text-xs text-slate-500',
 };
 
 export function Typography({ variant = 'body', as, className, children }: TypographyProps) {

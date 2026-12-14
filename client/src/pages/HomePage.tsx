@@ -247,12 +247,18 @@ export function HomePage() {
           Jelajahi Katalog Alat
           <span aria-hidden="true">→</span>
         </Link>
+        <Link
+          to="/peminjaman/baru"
+          className="inline-flex items-center gap-2 rounded-full border border-white/45 bg-white/15 px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-xs transition-colors hover:bg-white/25"
+        >
+          Ajukan Peminjaman
+        </Link>
         {user?.role === 'ADMIN' && (
           <Link
             to="/admin"
-            className="inline-flex items-center gap-2 rounded-full border border-white/45 bg-white/15 px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-xs transition-colors hover:bg-white/25"
+            className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-[#0A3FA0]/45 px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-xs transition-colors hover:bg-[#0A3FA0]/70"
           >
-            Buka Dashboard Admin
+            Dashboard Admin
           </Link>
         )}
       </div>
@@ -565,10 +571,10 @@ export function HomePage() {
                 </ul>
               </div>
               <Link
-                to="/alat"
+                to="/peminjaman/baru"
                 className="mt-5 block rounded-xl border border-sky-200 bg-[#F4F8FF] py-2 text-center text-xs font-bold text-[#1462D8] hover:bg-sky-100"
               >
-                Pilih Alat
+                Ajukan Sekarang
               </Link>
             </div>
 
@@ -610,10 +616,10 @@ export function HomePage() {
                 </ul>
               </div>
               <Link
-                to="/alat"
+                to="/peminjaman/saya"
                 className="mt-5 block rounded-xl border border-sky-200 bg-[#F4F8FF] py-2 text-center text-xs font-bold text-[#1462D8] hover:bg-sky-100"
               >
-                Lihat Katalog
+                Pengajuan Saya
               </Link>
             </div>
 

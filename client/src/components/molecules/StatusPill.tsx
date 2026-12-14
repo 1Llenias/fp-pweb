@@ -8,10 +8,10 @@ export interface StatusPillProps {
 }
 
 const dotClasses: Record<StatusTone, string> = {
-  neutral: 'bg-slate-400',
-  success: 'bg-emerald-400',
-  warning: 'bg-amber-400',
-  danger: 'bg-rose-400',
+  neutral: 'bg-[#1462D8]',
+  success: 'bg-emerald-500',
+  warning: 'bg-amber-500',
+  danger: 'bg-rose-500',
 };
 
 export function StatusPill({ label, tone }: StatusPillProps) {

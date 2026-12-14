@@ -2,12 +2,15 @@ import type { ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router';
 import { IotOrigamiBrandMark, IotOrigamiHeroScene } from '@/components/atoms/IotOrigamiArt';
 import { useAuth } from '@/context/AuthContext';
+import { useCart } from '@/context/CartContext';
 import { cn } from '@/lib/cn';
 
 const NAV_ITEMS: Array<{ to: string; label: string; adminOnly?: boolean; end?: boolean }> = [
   { to: '/', label: 'Beranda', end: true },
   { to: '/alat', label: 'Alat' },
   { to: '/kategori', label: 'Kategori' },
+  { to: '/peminjaman/saya', label: 'Pengajuan Saya' },
+  { to: '/peminjaman/baru', label: 'Keranjang' },
   { to: '/admin', label: 'Dashboard', adminOnly: true, end: true },
   { to: '/admin/peminjaman', label: 'Pengajuan', adminOnly: true },
   { to: '/admin/audit', label: 'Audit', adminOnly: true },
@@ -34,6 +37,7 @@ export function IotLightShell({
   children,
 }: IotLightShellProps) {
   const { user, logout } = useAuth();
+  const { totalJenis } = useCart();
   const navigate = useNavigate();
 
   function handleLogout() {
@@ -73,7 +77,7 @@ export function IotLightShell({
 
             {user && (
               <nav
-                className="hidden items-center gap-1 lg:flex xl:gap-2"
+                className="hidden items-center gap-0.5 lg:flex xl:gap-1"
                 aria-label="Navigasi utama"
               >
                 {NAV_ITEMS.filter((item) => !item.adminOnly || user.role === 'ADMIN').map(
@@ -84,7 +88,7 @@ export function IotLightShell({
                       end={item.end}
                       className={({ isActive }) =>
                         cn(
-                          'whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium transition-all',
+                          'inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13px] font-medium transition-all xl:px-3 xl:text-sm',
                           isActive
                             ? 'bg-white/20 text-white shadow-xs backdrop-blur-xs'
                             : 'text-sky-100 hover:bg-white/10 hover:text-white',
@@ -92,6 +96,11 @@ export function IotLightShell({
                       }
                     >
                       {item.label}
+                      {item.to === '/peminjaman/baru' && totalJenis > 0 && (
+                        <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold text-[#1462D8] shadow-xs">
+                          {totalJenis}
+                        </span>
+                      )}
                     </NavLink>
                   ),
                 )}
