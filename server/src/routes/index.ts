@@ -10,6 +10,7 @@ import { auditRouter } from './audit.routes.js';
 import { dashboardRouter } from './dashboard.routes.js';
 import { trustRouter } from './trust.routes.js';
 import { reminderRouter } from './reminder.routes.js';
+import { kitRouter } from './kit.routes.js';
 
 export const apiRouter = Router();
 
@@ -24,3 +25,4 @@ apiRouter.use('/audit-log', auditRouter);
 apiRouter.use('/dashboard', dashboardRouter);
 apiRouter.use('/trust', trustRouter);
 apiRouter.use('/reminder', reminderRouter);
+apiRouter.use('/kit', kitRouter);

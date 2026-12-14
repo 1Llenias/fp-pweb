@@ -97,6 +97,7 @@ export interface Kit {
 export interface KitInput {
   nama: string;
   deskripsi?: string | null;
+  tersedia?: boolean; // true jika semua alat penyusun cukup untuk satu paket
   items: Array<{ alatId: string; jumlah: number }>;
 }
 
