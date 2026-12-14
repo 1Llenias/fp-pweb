@@ -61,7 +61,7 @@ export function Navbar({ health, isHealthLoading, isHealthError }: NavbarProps) 
 
         {user && (
           <nav
-            className="hidden items-center gap-0.5 lg:flex xl:gap-1"
+            className="hidden items-center gap-0.5 lg:flex"
             aria-label="Navigasi utama"
           >
             {NAV_ITEMS.filter((item) => !item.adminOnly || user.role === 'ADMIN').map((item) => (
@@ -71,7 +71,7 @@ export function Navbar({ health, isHealthLoading, isHealthError }: NavbarProps) 
                 end={item.end}
                 className={({ isActive }) =>
                   cn(
-                    'inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13px] font-medium transition-all xl:px-3 xl:text-sm',
+                    'inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium transition-all xl:px-3 xl:text-[13px]',
                     isActive
                       ? 'bg-white/20 text-white shadow-xs backdrop-blur-xs'
                       : 'text-sky-100 hover:bg-white/10 hover:text-white',
@@ -80,7 +80,7 @@ export function Navbar({ health, isHealthLoading, isHealthError }: NavbarProps) 
               >
                 {item.label}
                 {item.to === '/peminjaman/baru' && totalJenis > 0 && (
-                  <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold text-[#1462D8] shadow-xs">
+                  <span className="ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[10px] font-bold text-[#1462D8] shadow-xs">
                     {totalJenis}
                   </span>
                 )}
@@ -89,21 +89,21 @@ export function Navbar({ health, isHealthLoading, isHealthError }: NavbarProps) 
           </nav>
         )}
 
-        <div className="flex shrink-0 items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-2">
           <span
             title={dbDot.label}
-            className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-medium text-sky-50 xl:inline-flex"
+            className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-medium text-sky-50 2xl:inline-flex"
           >
             <span className={cn('h-2 w-2 rounded-full', dbDot.color)} />
             {dbDot.label}
           </span>
 
           {user && (
-            <div className="hidden items-center gap-2 whitespace-nowrap rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs backdrop-blur-xs sm:flex">
-              <span className="max-w-[130px] truncate font-medium text-white">{user.name}</span>
+            <div className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-white/10 px-2.5 py-1 text-xs backdrop-blur-xs sm:flex">
+              <span className="max-w-[105px] truncate font-medium text-white">{user.name}</span>
               <span
                 className={cn(
-                  'rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide',
+                  'rounded-full px-1.5 py-0.5 text-[10px] font-bold tracking-wide',
                   user.role === 'ADMIN'
                     ? 'bg-amber-300 text-slate-900'
                     : 'bg-white/25 text-white',

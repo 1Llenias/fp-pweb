@@ -533,8 +533,8 @@ export function PengajuanFormPage() {
                       key={warn.id}
                       className={
                         warn.severity === 'warning'
-                          ? 'space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-100'
-                          : 'space-y-2 rounded-lg border border-sky-500/40 bg-sky-500/10 p-3.5 text-sm text-sky-100'
+                          ? 'space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900'
+                          : 'space-y-2 rounded-xl border border-sky-200 bg-sky-50 p-3.5 text-sm text-sky-900'
                       }
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">

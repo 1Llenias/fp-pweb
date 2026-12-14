@@ -211,26 +211,47 @@ Rencana uji lengkap dan status verifikasi seluruh 16 skenario (T-C1 s.d. T-C16) 
 
 ## 7. Tangkapan Layar Aplikasi
 
-Simpan gambar di `docs/screenshots/` dengan nama file di bawah, lalu tautkan di sini.
+Seluruh tangkapan layar disimpan di [`docs/screenshots/`](docs/screenshots/):
 
-| File | Halaman | Akun | Yang ditampilkan |
-| --- | --- | --- | --- |
-| `01-login.png` | `/login` | — | Form login |
-| `02-katalog.png` | `/alat` | USER | Daftar alat + search/filter/pagination |
-| `03-alat-detail.png` | `/alat/:id` | USER | Detail alat + pinout/datasheet/starter code + tombol Keranjang |
-| `04-kategori.png` | `/kategori` | ADMIN | Daftar kategori + tombol aksi |
-| `05-form-pengajuan.png` | `/peminjaman/baru` | USER | Keranjang + Voltage Guard + rentang tanggal + Booking Calendar cek bentrok |
-| `06-pengajuan-saya.png` | `/peminjaman/saya` | USER | Daftar pengajuan + search/filter status/pagination + aksi ubah/batalkan |
-| `06b-pengajuan-detail.png` | `/peminjaman/:id` | USER | Detail pengajuan + tombol Export BOM (CSV/Markdown) |
-| `07-admin-tabel.png` | `/admin/peminjaman` | ADMIN | Daftar pengajuan (tabel, search/sort/pagination) |
-| `08-admin-kanban.png` | `/admin/peminjaman?view=kanban` | ADMIN | Kanban Board 4 kolom |
-| `09-admin-detail.png` | `/admin/peminjaman/:id` | ADMIN | Detail + tombol aksi + riwayat audit |
-| `10-dashboard.png` | `/admin` | ADMIN | Dashboard monitoring (per status & kategori) |
-| `11-audit-trail.png` | `/admin/audit` | ADMIN | Daftar log audit + detail before/after |
-| `12-trust-score.png` | `/admin/trust` | ADMIN | Trust score + rincian riwayat |
-| `13-reminder.png` | `/admin/reminder` | ADMIN | Daftar terlambat + tombol Jalankan Sekarang |
+### Halaman Utama & Autentikasi
+- **Login (`/login`)**:
+  ![Login](docs/screenshots/01-login.png)
+- **Beranda User (`/`)** — katalog perangkat dengan foto alat & filter cepat:
+  ![Beranda](docs/screenshots/00-beranda.png)
 
-_Contoh penulisan setelah file tersedia:_ `![Katalog](docs/screenshots/02-katalog.png)`
+### Modul A — Katalog, Inventaris & Unit Tracking
+- **Katalog Alat (`/alat`)** — daftar alat, foto thumbnail, search/filter/pagination:
+  ![Katalog Alat](docs/screenshots/02-katalog.png)
+- **Detail Alat (`/alat/:id`)** — foto alat, stok, panel Unit Fisik, pinout/starter code, dan tombol `+ Keranjang`:
+  ![Detail Alat](docs/screenshots/03-alat-detail.png)
+- **Daftar Kategori (`/kategori`)**:
+  ![Kategori](docs/screenshots/04-kategori.png)
+
+### Modul B — Pengajuan, Keranjang, Voltage Guard, Booking Calendar & BOM Exporter
+- **Form Pengajuan & Keranjang (`/peminjaman/baru`)** — Smart Voltage Guard (3.3V vs 5V) + Booking Calendar cek bentrok:
+  ![Form Pengajuan](docs/screenshots/05-form-pengajuan.png)
+- **Pengajuan Saya (`/peminjaman/saya`)**:
+  ![Pengajuan Saya](docs/screenshots/06-pengajuan-saya.png)
+- **Detail Pengajuan & BOM Exporter (`/peminjaman/:id`)**:
+  ![Detail Pengajuan](docs/screenshots/06b-pengajuan-detail.png)
+
+### Modul C — Operasional Admin & Kanban Board
+- **Daftar Pengajuan Admin — Tabel (`/admin/peminjaman`)**:
+  ![Admin Tabel](docs/screenshots/07-admin-tabel.png)
+- **Admin Kanban Board (`/admin/peminjaman?view=kanban`)** — drag-and-drop 4 kolom status:
+  ![Admin Kanban](docs/screenshots/08-admin-kanban.png)
+- **Detail Pengajuan Admin (`/admin/peminjaman/:id`)** — aksi setujui/tolak/kembalikan & riwayat audit:
+  ![Admin Detail](docs/screenshots/09-admin-detail.png)
+
+### Modul D — Dashboard Monitoring, Audit Trail, Trust Score & Reminder
+- **Dashboard Monitoring (`/admin`)** — agregat seluruh data & auto-refresh 15 detik:
+  ![Dashboard](docs/screenshots/10-dashboard.png)
+- **Audit Trail (`/admin/audit`)**:
+  ![Audit Trail](docs/screenshots/11-audit-trail.png)
+- **Trust Score & Auto-Approve (`/admin/trust`)**:
+  ![Trust Score](docs/screenshots/12-trust-score.png)
+- **Automated Overdue Reminder (`/admin/reminder`)**:
+  ![Overdue Reminder](docs/screenshots/13-reminder.png)
 
 ---
 
