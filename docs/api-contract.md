@@ -183,15 +183,19 @@ Respons memuat semua field di atas ditambah `id`, `kategori { id, nama }`, `crea
 | POST | `/alat/:id/unit` | ADMIN | Tambah unit; `409 CONFLICT` jika `kode` sudah ada |
 | PUT | `/unit/:unitId` | ADMIN | Ubah kode / catatan kondisi |
 | PATCH | `/unit/:unitId/status` | ADMIN | Ubah `StatusUnit`; stok tersedia ikut disinkronkan |
+| DELETE | `/unit/:unitId` | ADMIN | Hapus unit; `409 INVALID_STATUS_TRANSITION` jika sedang `DIPINJAM` atau pernah dipinjam |
+
+Status `DIPINJAM` tidak dapat diset manual lewat `PATCH`; status itu hanya diatur oleh persetujuan dan
+pengembalian peminjaman agar `stokTersedia` dan jumlah unit `READY` tetap sama.
 
 **Kit** (Smart Kit, P1)
 
 | Method | Path | Akses | Keterangan |
 |---|---|---|---|
-| GET | `/kit` | USER | List kit |
-| GET | `/kit/:id` | USER | Detail kit beserta item |
-| GET | `/kit/:id/ketersediaan` | USER | `KitKetersediaan` |
-| POST / PUT / DELETE | `/kit`, `/kit/:id` | ADMIN | CRUD kit |
+| GET | `/kit` | USER | List. `search` (nama), `sortBy` (`nama`, `createdAt`), `sortOrder`, `page`, `limit` |
+| GET | `/kit/:id` | USER | Detail kit beserta item dan `tersedia` |
+| GET | `/kit/:id/ketersediaan` | USER | `KitKetersediaan`; opsional `jumlah` (jumlah paket, default 1) |
+| POST / PUT / DELETE | `/kit`, `/kit/:id` | ADMIN | CRUD kit; `POST` mengembalikan `201` |
 
 **Dropdown** (semua mengembalikan `SelectOption[]`, urut berdasarkan label)
 

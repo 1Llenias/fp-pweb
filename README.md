@@ -202,7 +202,7 @@ Rencana uji lengkap dan status verifikasi seluruh 16 skenario (T-C1 s.d. T-C16) 
 
 | No | Nama | NRP | Peran & Kontribusi |
 | -- | ---- | --- | ------------------ |
-| 1  | Michiko Satriyo |      | **A — Katalog & Inventaris + Tech Lead.** Skema Prisma, migrasi, dan seed (kategori, alat, unit, kit, user). CRUD Kategori & Alat (backend + halaman daftar/detail/formulir), endpoint search/filter/sort/pagination, dropdown, serta ERD. |
+| 1  | Michiko Satriyo |      | **A — Katalog & Inventaris + Tech Lead.** Skema Prisma, migrasi, dan seed (kategori, alat, unit, kit, user). CRUD Kategori & Alat (backend + halaman daftar/detail/formulir), endpoint search/filter/sort/pagination, dropdown, serta ERD. P1: pinout/datasheet/starter code, Smart Kit (API-only), dan Unit Tracking. |
 | 2  | Ali Yarad |      | **B — Pengajuan, Keranjang & Penjadwalan.** Endpoint pengajuan user (`Peminjaman` + `DetailPeminjaman`), validasi stok/tanggal/item duplikat, `CartContext` (`localStorage`), halaman UI user (`/peminjaman/saya`, `/peminjaman/baru`, `/peminjaman/:id`, `/peminjaman/:id/edit`), serta 3 fitur unggulan P1: Booking Calendar cek jadwal bentrok (backend & UI), Smart Voltage Guard, dan BOM Exporter (CSV & Markdown). |
 | 3  | Akbar Reyhan Fabian Susanto |      | **C — Operasional Admin & Serah Terima.** State machine 4 status, transaksi atomik setujui/tolak/kembalikan (`prisma.$transaction` + `stok.service` + `logAudit` + `recomputeTrustScore`), UI admin daftar/detail, Admin Kanban Board (P1), dan bukti uji T-C1..T-C16. |
 | 4  | Muhammad Syadzili Abdul Muhyi |      | **D — Keamanan, Otomasi & Dashboard.** Autentikasi JWT + role `ADMIN`/`USER` (`requireAuth`/`requireRole`), `ProtectedRoute`/`AdminRoute`, helper `logAudit` + halaman Audit Trail, Dashboard Monitoring (agregat DB + auto-refresh), Trust Score & Auto-Approve (P1), dan Automated Overdue Reminder (P1). |
@@ -302,6 +302,13 @@ _Contoh penulisan setelah file tersedia:_ `![Katalog](docs/screenshots/02-katalo
   Kit adalah "resep" paket alat; `tersedia` dihitung dari `stokTersedia` tiap komponen. Halaman UI belum dibuat,
   jadi fitur ini didemokan lewat REST client (semua endpoint butuh login; ubah data hanya `ADMIN`).
 - **UI**: `/kategori` (daftar + form), `/alat` (daftar dengan filter), `/alat/:id` (detail), `/alat/baru` & `/alat/:id/edit` (formulir).
+- **Unit Tracking (P1)**: `GET/POST /api/alat/:id/unit`, `PUT` dan `DELETE /api/unit/:unitId`, serta
+  `PATCH /api/unit/:unitId/status`. Khusus alat `lacakUnit = true`: `stokTotal` = jumlah semua unit dan
+  `stokTersedia` = jumlah unit `READY`, dan setiap perubahan unit menyinkronkan stok dalam transaksi yang sama.
+  Status `DIPINJAM` hanya diatur lewat persetujuan/pengembalian peminjaman. Di UI, daftar unit dan form tambah/ubah
+  unit muncul di `/alat/:id` (tombol aksi hanya untuk admin).
+- **P1 yang dikerjakan A**: (1) pinout/datasheet/starter code, (2) Smart Kit (API-only), ditambah Unit Tracking
+  sebagai fitur ketiga.
 
 ---
 
