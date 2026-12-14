@@ -1,22 +1,14 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router';
 import { IotOrigamiBrandMark, IotOrigamiHeroScene } from '@/components/atoms/IotOrigamiArt';
+import {
+  HamburgerMenuButton,
+  MobileNavDrawer,
+  NAV_ITEMS,
+} from '@/components/organisms/MobileNavDrawer';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { cn } from '@/lib/cn';
-
-const NAV_ITEMS: Array<{ to: string; label: string; adminOnly?: boolean; end?: boolean }> = [
-  { to: '/', label: 'Beranda', end: true },
-  { to: '/alat', label: 'Alat' },
-  { to: '/kategori', label: 'Kategori' },
-  { to: '/peminjaman/saya', label: 'Pengajuan Saya' },
-  { to: '/peminjaman/baru', label: 'Keranjang' },
-  { to: '/admin', label: 'Dashboard', adminOnly: true, end: true },
-  { to: '/admin/peminjaman', label: 'Pengajuan', adminOnly: true },
-  { to: '/admin/audit', label: 'Audit', adminOnly: true },
-  { to: '/admin/trust', label: 'Trust', adminOnly: true },
-  { to: '/admin/reminder', label: 'Reminder', adminOnly: true },
-];
 
 export interface IotLightShellProps {
   heroVariant?: 'user' | 'admin';
@@ -39,6 +31,7 @@ export function IotLightShell({
   const { user, logout } = useAuth();
   const { totalJenis } = useCart();
   const navigate = useNavigate();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   function handleLogout() {
     logout();
@@ -61,19 +54,28 @@ export function IotLightShell({
 
         {/* Spacious Non-Wrapping Navbar */}
         <header className="relative z-20 border-b border-white/15">
-          <div className="mx-auto flex h-20 max-w-[1380px] items-center justify-between gap-6 px-6 lg:px-10">
-            <Link
-              to="/"
-              className="flex shrink-0 items-center gap-3 whitespace-nowrap text-white hover:opacity-95"
-            >
-              <IotOrigamiBrandMark />
-              <div className="leading-tight">
-                <span className="block text-sm font-extrabold tracking-wider">IOTLAB ITS</span>
-                <span className="block text-[11px] font-medium text-sky-100/90">
-                  Peminjaman Alat Lab
-                </span>
-              </div>
-            </Link>
+          <div className="mx-auto flex h-20 max-w-[1380px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+            <div className="flex shrink-0 items-center gap-3">
+              {user && (
+                <HamburgerMenuButton
+                  isOpen={isMenuOpen}
+                  onClick={() => setIsMenuOpen(true)}
+                  badgeCount={totalJenis}
+                />
+              )}
+              <Link
+                to="/"
+                className="flex shrink-0 items-center gap-3 whitespace-nowrap text-white hover:opacity-95"
+              >
+                <IotOrigamiBrandMark />
+                <div className="leading-tight">
+                  <span className="block text-sm font-extrabold tracking-wider">IOTLAB ITS</span>
+                  <span className="block text-[11px] font-medium text-sky-100/90">
+                    Peminjaman Alat Lab
+                  </span>
+                </div>
+              </Link>
+            </div>
 
             {user && (
               <nav
@@ -170,6 +172,14 @@ export function IotLightShell({
           </div>
         </footer>
       )}
+
+      <MobileNavDrawer
+        isOpen={isMenuOpen}
+        onClose={() => setIsMenuOpen(false)}
+        user={user}
+        totalJenis={totalJenis}
+        onLogout={handleLogout}
+      />
     </div>
   );
 }

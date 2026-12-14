@@ -218,6 +218,8 @@ Seluruh tangkapan layar disimpan di [`docs/screenshots/`](docs/screenshots/):
   ![Login](docs/screenshots/01-login.png)
 - **Beranda User (`/`)** — katalog perangkat dengan foto alat & filter cepat:
   ![Beranda](docs/screenshots/00-beranda.png)
+- **Navigasi Responsif / Mobile Sidebar (`< 1024px`)** — tombol hamburger & drawer navigasi pada layar kecil/tablet:
+  ![Mobile Sidebar](docs/screenshots/14-mobile-sidebar.png)
 
 ### Modul A — Katalog, Inventaris & Unit Tracking
 - **Katalog Alat (`/alat`)** — daftar alat, foto thumbnail, search/filter/pagination:

@@ -1,22 +1,15 @@
+import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router';
 import type { HealthStatus } from '@fp-pweb/shared';
 import { IotOrigamiBrandMark } from '@/components/atoms/IotOrigamiArt';
+import {
+  HamburgerMenuButton,
+  MobileNavDrawer,
+  NAV_ITEMS,
+} from '@/components/organisms/MobileNavDrawer';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { cn } from '@/lib/cn';
-
-const NAV_ITEMS: Array<{ to: string; label: string; adminOnly?: boolean; end?: boolean }> = [
-  { to: '/', label: 'Beranda', end: true },
-  { to: '/alat', label: 'Alat' },
-  { to: '/kategori', label: 'Kategori' },
-  { to: '/peminjaman/saya', label: 'Pengajuan Saya' },
-  { to: '/peminjaman/baru', label: 'Keranjang' },
-  { to: '/admin', label: 'Dashboard', adminOnly: true, end: true },
-  { to: '/admin/peminjaman', label: 'Pengajuan', adminOnly: true },
-  { to: '/admin/audit', label: 'Audit', adminOnly: true },
-  { to: '/admin/trust', label: 'Trust', adminOnly: true },
-  { to: '/admin/reminder', label: 'Reminder', adminOnly: true },
-];
 
 export interface NavbarProps {
   health?: HealthStatus;
@@ -28,6 +21,7 @@ export function Navbar({ health, isHealthLoading, isHealthError }: NavbarProps) 
   const { user, logout } = useAuth();
   const { totalJenis } = useCart();
   const navigate = useNavigate();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const dbDot = (() => {
     if (isHealthLoading) return { label: 'Memeriksa API', color: 'bg-sky-200 animate-pulse' };
@@ -44,20 +38,30 @@ export function Navbar({ health, isHealthLoading, isHealthError }: NavbarProps) 
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-white/15 bg-gradient-to-r from-[#0B53C8] via-[#1C77E6] to-[#3B9BF8] text-white shadow-[0_8px_24px_-12px_rgba(11,83,200,0.45)]">
-      <div className="mx-auto flex h-20 max-w-[1380px] items-center justify-between gap-4 px-6 lg:px-10">
-        <Link
-          to="/"
-          className="flex shrink-0 items-center gap-3 whitespace-nowrap text-white hover:opacity-95"
-        >
-          <IotOrigamiBrandMark />
-          <div className="leading-tight">
-            <span className="block text-sm font-extrabold tracking-wider">IOTLAB ITS</span>
-            <span className="block text-[11px] font-medium text-sky-100/90">
-              Peminjaman Alat Lab
-            </span>
+    <>
+      <header className="sticky top-0 z-30 border-b border-white/15 bg-gradient-to-r from-[#0B53C8] via-[#1C77E6] to-[#3B9BF8] text-white shadow-[0_8px_24px_-12px_rgba(11,83,200,0.45)]">
+        <div className="mx-auto flex h-20 max-w-[1380px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+          <div className="flex shrink-0 items-center gap-3">
+            {user && (
+              <HamburgerMenuButton
+                isOpen={isMenuOpen}
+                onClick={() => setIsMenuOpen(true)}
+                badgeCount={totalJenis}
+              />
+            )}
+            <Link
+              to="/"
+              className="flex shrink-0 items-center gap-3 whitespace-nowrap text-white hover:opacity-95"
+            >
+              <IotOrigamiBrandMark />
+              <div className="leading-tight">
+                <span className="block text-sm font-extrabold tracking-wider">IOTLAB ITS</span>
+                <span className="block text-[11px] font-medium text-sky-100/90">
+                  Peminjaman Alat Lab
+                </span>
+              </div>
+            </Link>
           </div>
-        </Link>
 
         {user && (
           <nav
@@ -126,5 +130,15 @@ export function Navbar({ health, isHealthLoading, isHealthError }: NavbarProps) 
         </div>
       </div>
     </header>
+
+      <MobileNavDrawer
+        isOpen={isMenuOpen}
+        onClose={() => setIsMenuOpen(false)}
+        user={user}
+        totalJenis={totalJenis}
+        onLogout={handleLogout}
+        dbStatus={dbDot}
+      />
+    </>
   );
 }
