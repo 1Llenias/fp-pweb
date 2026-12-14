@@ -5,6 +5,7 @@ import { Badge, Button, Typography } from '@/components/atoms';
 import { EmptyState, ErrorBanner, LoadingState } from '@/components/molecules';
 import { AppShell } from '@/components/templates/AppShell';
 import { useAuth } from '@/context/AuthContext';
+import { useCart } from '@/context/CartContext';
 import { getErrorMessage } from '@/lib/formErrors';
 import { formatRupiah, formatVoltase } from '@/lib/format';
 import { alatService } from '@/services/alat.service';
@@ -48,7 +49,9 @@ export function AlatDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { addItem, hasItem } = useCart();
   const isAdmin = user?.role === 'ADMIN';
+  const [addedToCart, setAddedToCart] = useState(false);
 
   const [alat, setAlat] = useState<Alat | undefined>(undefined);
   const [isLoading, setIsLoading] = useState(Boolean(id));
@@ -108,8 +111,28 @@ export function AlatDetailPage() {
                 {alat.bolehAutoApprove && <Badge tone="success">Auto-approve</Badge>}
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {kembali}
+              {alat.stokTersedia > 0 && (
+                <Button
+                  size="sm"
+                  variant={addedToCart || hasItem(alat.id) ? 'secondary' : 'primary'}
+                  onClick={() => {
+                    if (addedToCart) {
+                      navigate('/peminjaman/baru');
+                      return;
+                    }
+                    addItem(alat, 1);
+                    setAddedToCart(true);
+                  }}
+                >
+                  {addedToCart
+                    ? 'Lihat Keranjang'
+                    : hasItem(alat.id)
+                      ? '+ Tambah Lagi ke Keranjang'
+                      : '+ Keranjang'}
+                </Button>
+              )}
               {isAdmin && (
                 <Button size="sm" onClick={() => navigate(`/alat/${alat.id}/edit`)}>
                   Ubah
