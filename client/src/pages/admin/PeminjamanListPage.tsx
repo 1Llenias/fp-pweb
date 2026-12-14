@@ -139,7 +139,7 @@ export function PeminjamanListPage() {
           <div
             role="group"
             aria-label="Mode tampilan pengajuan"
-            className="inline-flex rounded-lg border border-slate-800 bg-slate-900/70 p-1"
+            className="inline-flex rounded-lg border border-sky-100 bg-white shadow-[0_12px_28px_-14px_rgba(20,98,216,0.16)] p-1"
           >
             <Button
               size="sm"
@@ -158,7 +158,7 @@ export function PeminjamanListPage() {
           </div>
         </header>
 
-        <section className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/40 p-4">
+        <section className="space-y-3 rounded-xl border border-sky-100 bg-white shadow-[0_10px_24px_-14px_rgba(20,98,216,0.14)] p-4">
           <div
             className={
               viewMode === 'kanban'
@@ -294,9 +294,9 @@ export function PeminjamanListPage() {
           />
         ) : (
           <div className="space-y-3">
-            <div className="overflow-x-auto rounded-xl border border-slate-800">
+            <div className="overflow-x-auto rounded-xl border border-sky-100">
               <table className="w-full min-w-[720px] text-left text-sm">
-                <thead className="bg-slate-900/80 text-xs uppercase tracking-wide text-slate-500">
+                <thead className="bg-[#F4F8FF] text-xs uppercase tracking-wide text-slate-500">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-medium">
                       Pengajuan
@@ -328,12 +328,12 @@ export function PeminjamanListPage() {
                     return (
                       <tr
                         key={row.id}
-                        className="border-t border-slate-800/80 transition-colors hover:bg-slate-900/60"
+                        className="border-t border-sky-100 transition-colors hover:bg-white"
                       >
                         <td className="px-4 py-3">
                           <Link
                             to={`/admin/peminjaman/${row.id}`}
-                            className="font-mono text-xs text-indigo-400 hover:text-indigo-300"
+                            className="font-mono text-xs text-[#1462D8] hover:text-[#1462D8]"
                           >
                             {formatKodePeminjaman(row)}
                           </Link>
@@ -352,17 +352,17 @@ export function PeminjamanListPage() {
                         <td className="px-4 py-3">
                           <StatusPill label={display.label} tone={display.tone} />
                         </td>
-                        <td className="px-4 py-3 text-slate-300">{formatDate(row.tanggalPinjam)}</td>
-                        <td className="px-4 py-3 text-slate-300">
+                        <td className="px-4 py-3 text-slate-600">{formatDate(row.tanggalPinjam)}</td>
+                        <td className="px-4 py-3 text-slate-600">
                           {formatDate(row.tanggalKembali)}
                         </td>
-                        <td className="px-4 py-3 text-slate-300">
+                        <td className="px-4 py-3 text-slate-600">
                           {row.detail.length} jenis · {totalUnit} unit
                         </td>
                         <td className="px-4 py-3 text-right">
                           <Link
                             to={`/admin/peminjaman/${row.id}`}
-                            className="text-sm font-medium text-indigo-400 hover:text-indigo-300"
+                            className="text-sm font-medium text-[#1462D8] hover:text-[#1462D8]"
                           >
                             Detail →
                           </Link>

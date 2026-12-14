@@ -69,7 +69,7 @@ export function ReminderPage() {
         {hasil && (
           <div
             role="status"
-            className="rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-3 py-2.5 text-sm text-indigo-200"
+            className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2.5 text-sm text-[#1462D8]"
           >
             {hasil.jumlahTerlambat === 0
               ? 'Tidak ada peminjaman terlambat.'
@@ -99,9 +99,9 @@ export function ReminderPage() {
             description="Semua peminjaman yang disetujui masih dalam tenggat."
           />
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-slate-800">
+          <div className="overflow-x-auto rounded-xl border border-sky-100">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-900/80 text-xs uppercase tracking-wide text-slate-400">
+              <thead className="bg-[#F4F8FF] text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-4 py-3 font-medium">Peminjam</th>
                   <th className="px-4 py-3 font-medium">Kode</th>
@@ -110,23 +110,23 @@ export function ReminderPage() {
                   <th className="px-4 py-3 font-medium">Item</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800">
+              <tbody className="divide-y divide-slate-100">
                 {rows.map((row) => (
-                  <tr key={row.peminjamanId} className="bg-slate-900/40">
+                  <tr key={row.peminjamanId} className="bg-white">
                     <td className="px-4 py-3">
-                      <div className="font-medium text-slate-100">{row.namaPeminjam}</div>
-                      <div className="text-xs text-slate-400">{row.email}</div>
+                      <div className="font-medium text-slate-800">{row.namaPeminjam}</div>
+                      <div className="text-xs text-slate-500">{row.email}</div>
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-slate-400">
+                    <td className="px-4 py-3 font-mono text-xs text-slate-500">
                       {row.kodeVerifikasi.slice(0, 8)}
                     </td>
-                    <td className="px-4 py-3 text-slate-300">{formatTanggal(row.tanggalKembali)}</td>
+                    <td className="px-4 py-3 text-slate-600">{formatTanggal(row.tanggalKembali)}</td>
                     <td className="px-4 py-3">
                       <Badge tone={row.hariTerlambat > 3 ? 'danger' : 'warning'}>
                         {row.hariTerlambat} hari
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 text-slate-300">
+                    <td className="px-4 py-3 text-slate-600">
                       {row.item.map((item) => `${item.nama} x${item.jumlah}`).join(', ')}
                     </td>
                   </tr>

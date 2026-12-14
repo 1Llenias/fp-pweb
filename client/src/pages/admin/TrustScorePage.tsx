@@ -67,7 +67,7 @@ export function TrustScorePage() {
         {flash && (
           <div
             role="status"
-            className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-sm text-emerald-300"
+            className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-700"
           >
             {flash}
           </div>
@@ -89,9 +89,9 @@ export function TrustScorePage() {
         ) : rows.length === 0 ? (
           <EmptyState title="Belum ada pengguna" description="Data pengguna akan muncul di sini." />
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-slate-800">
+          <div className="overflow-x-auto rounded-xl border border-sky-100">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-900/80 text-xs uppercase tracking-wide text-slate-400">
+              <thead className="bg-[#F4F8FF] text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-4 py-3 font-medium">Pengguna</th>
                   <th className="px-4 py-3 font-medium">Skor</th>
@@ -102,29 +102,29 @@ export function TrustScorePage() {
                   <th className="px-4 py-3 text-right font-medium">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800">
+              <tbody className="divide-y divide-slate-100">
                 {rows.map((row) => (
-                  <tr key={row.userId} className="bg-slate-900/40">
+                  <tr key={row.userId} className="bg-white">
                     <td className="px-4 py-3">
-                      <div className="font-medium text-slate-100">{row.name}</div>
-                      <div className="text-xs text-slate-400">
+                      <div className="font-medium text-slate-800">{row.name}</div>
+                      <div className="text-xs text-slate-500">
                         {row.email} · {row.role}
                       </div>
                     </td>
                     <td className="px-4 py-3">
                       <Badge tone={toneSkor(row.skor)}>{row.skor}</Badge>
                     </td>
-                    <td className="px-4 py-3 text-slate-300">{row.rincian.tepatWaktu}</td>
-                    <td className="px-4 py-3 text-slate-300">
+                    <td className="px-4 py-3 text-slate-600">{row.rincian.tepatWaktu}</td>
+                    <td className="px-4 py-3 text-slate-600">
                       {row.rincian.terlambat}
                       {row.rincian.sedangTerlambat > 0 && (
-                        <span className="ml-1 text-rose-300">
+                        <span className="ml-1 text-rose-700">
                           ({row.rincian.sedangTerlambat} aktif)
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-slate-300">{row.rincian.ditolak}</td>
-                    <td className="px-4 py-3 text-slate-300">{row.rincian.sedangDipinjam}</td>
+                    <td className="px-4 py-3 text-slate-600">{row.rincian.ditolak}</td>
+                    <td className="px-4 py-3 text-slate-600">{row.rincian.sedangDipinjam}</td>
                     <td className="px-4 py-3 text-right">
                       <Button
                         variant="secondary"

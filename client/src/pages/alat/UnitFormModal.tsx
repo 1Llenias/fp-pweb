@@ -58,7 +58,7 @@ export function UnitFormModal({ alatId, unit, statusOptions, onClose, onSaved }:
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-white/45 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs"
       onClick={onClose}
     >
       <form

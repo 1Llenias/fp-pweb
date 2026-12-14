@@ -111,7 +111,7 @@ export function AuditLogListPage() {
               setEntitas(event.target.value);
               setPage(1);
             }}
-            className="h-10 rounded-lg border border-slate-700/80 bg-slate-900/90 px-3 text-sm text-slate-100 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/50"
+            className="h-10 rounded-lg border border-slate-200 bg-[#F8FBFF] px-3 text-sm text-slate-800 focus:border-[#1E7AE8] focus:outline-none focus:ring-2 focus:ring-sky-200"
           >
             <option value="">Semua entitas</option>
             {ENTITAS_OPTIONS.map((option) => (
@@ -127,7 +127,7 @@ export function AuditLogListPage() {
               setSort(event.target.value as SortValue);
               setPage(1);
             }}
-            className="h-10 rounded-lg border border-slate-700/80 bg-slate-900/90 px-3 text-sm text-slate-100 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/50"
+            className="h-10 rounded-lg border border-slate-200 bg-[#F8FBFF] px-3 text-sm text-slate-800 focus:border-[#1E7AE8] focus:outline-none focus:ring-2 focus:ring-sky-200"
           >
             {SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -175,12 +175,12 @@ export function AuditLogListPage() {
           <div className="space-y-4">
             <div
               className={cn(
-                'overflow-x-auto rounded-xl border border-slate-800 transition-opacity',
+                'overflow-x-auto rounded-xl border border-sky-100 transition-opacity',
                 isLoading && 'opacity-60',
               )}
             >
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-900/80 text-xs uppercase tracking-wide text-slate-400">
+                <thead className="bg-[#F4F8FF] text-xs uppercase tracking-wide text-slate-500">
                   <tr>
                     <th className="px-4 py-3 font-medium">Waktu</th>
                     <th className="px-4 py-3 font-medium">User</th>
@@ -189,31 +189,31 @@ export function AuditLogListPage() {
                     <th className="px-4 py-3 font-medium">Alasan</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800">
+                <tbody className="divide-y divide-slate-100">
                   {items.map((log) => {
                     const expanded = expandedId === log.id;
                     return (
-                      <tr key={log.id} className="bg-slate-900/40 align-top">
-                        <td className="whitespace-nowrap px-4 py-3 text-slate-300">
+                      <tr key={log.id} className="bg-white align-top">
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-600">
                           {formatWaktu(log.createdAt)}
                         </td>
-                        <td className="px-4 py-3 text-slate-300">
+                        <td className="px-4 py-3 text-slate-600">
                           {log.user?.name ?? log.userId ?? 'sistem'}
                         </td>
                         <td className="px-4 py-3">
                           <Badge tone="neutral">{log.aksi}</Badge>
                         </td>
-                        <td className="px-4 py-3 text-slate-300">
+                        <td className="px-4 py-3 text-slate-600">
                           <button
                             type="button"
                             onClick={() => setExpandedId(expanded ? null : log.id)}
-                            className="text-left text-indigo-300 hover:text-indigo-200"
+                            className="text-left text-[#1462D8] hover:text-[#0F4CB8]"
                             title="Lihat detail data"
                           >
                             {log.entitas} · {log.entitasId}
                           </button>
                           {expanded && (
-                            <pre className="mt-2 max-w-md overflow-x-auto rounded-lg border border-slate-800 bg-slate-950/80 p-2 text-xs text-slate-400">
+                            <pre className="mt-2 max-w-md overflow-x-auto rounded-lg border border-sky-100 bg-[#F8FBFF] p-2 text-xs text-slate-500">
                               {JSON.stringify(
                                 { sebelum: log.dataSebelum, sesudah: log.dataSesudah },
                                 null,
@@ -222,7 +222,7 @@ export function AuditLogListPage() {
                             </pre>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-slate-400">{log.alasan ?? '-'}</td>
+                        <td className="px-4 py-3 text-slate-500">{log.alasan ?? '-'}</td>
                       </tr>
                     );
                   })}

@@ -43,7 +43,7 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
       <Typography variant="caption" as="p" className="uppercase tracking-wide text-slate-500">
         {label}
       </Typography>
-      <div className="text-sm text-slate-200">{children}</div>
+      <div className="text-sm text-slate-700">{children}</div>
     </div>
   );
 }
@@ -201,7 +201,7 @@ export function PeminjamanDetailPage() {
     <AppShell>
       <div className="space-y-6">
         <div className="space-y-3">
-          <Link to="/admin/peminjaman" className="text-sm text-slate-400 hover:text-slate-200">
+          <Link to="/admin/peminjaman" className="text-sm text-slate-500 hover:text-slate-700">
             ← Kembali ke daftar pengajuan
           </Link>
           <div className="flex flex-wrap items-center gap-2">
@@ -218,16 +218,16 @@ export function PeminjamanDetailPage() {
 
         {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
         {actionSuccess && (
-          <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-sm text-emerald-300">
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-700">
             {actionSuccess}
           </div>
         )}
         {actionError && <ErrorBanner message={actionError} onDismiss={() => setActionError(null)} />}
 
-        <section className="grid gap-5 rounded-xl border border-slate-800 bg-slate-900/40 p-5 sm:grid-cols-2 lg:grid-cols-3">
+        <section className="grid gap-5 rounded-xl border border-sky-100 bg-white shadow-[0_10px_24px_-14px_rgba(20,98,216,0.14)] p-5 sm:grid-cols-2 lg:grid-cols-3">
           <Info label="Peminjam">
             <p className="font-medium">{data.user?.name ?? data.userId}</p>
-            <p className="text-xs text-slate-400">{data.user?.email ?? '—'}</p>
+            <p className="text-xs text-slate-500">{data.user?.email ?? '—'}</p>
           </Info>
           <Info label="Tanggal pinjam">{formatDate(data.tanggalPinjam)}</Info>
           <Info label="Rencana kembali">{formatDate(data.tanggalKembali)}</Info>
@@ -237,7 +237,7 @@ export function PeminjamanDetailPage() {
           {data.alasanTolak && (
             <div className="sm:col-span-2 lg:col-span-3">
               <Info label="Alasan penolakan">
-                <span className="text-rose-300">{data.alasanTolak}</span>
+                <span className="text-rose-700">{data.alasanTolak}</span>
               </Info>
             </div>
           )}
@@ -245,9 +245,9 @@ export function PeminjamanDetailPage() {
 
         <section className="space-y-3">
           <Typography variant="h3">Item yang diajukan</Typography>
-          <div className="overflow-x-auto rounded-xl border border-slate-800">
+          <div className="overflow-x-auto rounded-xl border border-sky-100">
             <table className="w-full min-w-[520px] text-left text-sm">
-              <thead className="bg-slate-900/80 text-xs uppercase tracking-wide text-slate-500">
+              <thead className="bg-[#F4F8FF] text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-medium">
                     Alat
@@ -265,17 +265,17 @@ export function PeminjamanDetailPage() {
                   const tersedia = stokMap[row.alatId];
                   const tidakCukup = tersedia !== undefined && row.jumlah > tersedia;
                   return (
-                    <tr key={row.id} className="border-t border-slate-800/80">
-                      <td className="px-4 py-3 text-slate-200">
+                    <tr key={row.id} className="border-t border-sky-100">
+                      <td className="px-4 py-3 text-slate-700">
                         <Link
                           to={`/alat/${row.alatId}`}
-                          className="text-indigo-300 hover:text-indigo-200"
+                          className="text-[#1462D8] hover:text-[#0F4CB8]"
                         >
                           {row.alat?.nama ?? row.alatId}
                         </Link>
                       </td>
-                      <td className="px-4 py-3 text-slate-200">{row.jumlah}</td>
-                      <td className={`px-4 py-3 ${tidakCukup ? 'text-rose-300' : 'text-slate-300'}`}>
+                      <td className="px-4 py-3 text-slate-700">{row.jumlah}</td>
+                      <td className={`px-4 py-3 ${tidakCukup ? 'text-rose-700' : 'text-slate-600'}`}>
                         {tersedia === undefined ? '—' : tersedia}
                         {tidakCukup && ' (tidak cukup)'}
                       </td>
@@ -286,7 +286,7 @@ export function PeminjamanDetailPage() {
             </table>
           </div>
           {data.status === 'DIAJUKAN' && kurangStok.length > 0 && (
-            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-sm text-amber-300">
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-700">
               Persetujuan akan ditolak backend karena stok tidak cukup:{' '}
               {kurangStok
                 .map(
@@ -299,7 +299,7 @@ export function PeminjamanDetailPage() {
           )}
         </section>
 
-        <section className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/40 p-5">
+        <section className="space-y-3 rounded-xl border border-sky-100 bg-white shadow-[0_10px_24px_-14px_rgba(20,98,216,0.14)] p-5">
           <Typography variant="h3">Aksi</Typography>
 
           {allowedActions.length === 0 ? (
@@ -328,7 +328,7 @@ export function PeminjamanDetailPage() {
               </div>
 
               {pendingAction && (
-                <div className="space-y-3 rounded-lg border border-slate-700 bg-slate-950/60 p-4">
+                <div className="space-y-3 rounded-lg border border-sky-200 bg-[#F8FBFF] p-4">
                   <Typography variant="body">{CONFIRM_COPY[pendingAction]}</Typography>
 
                   {pendingAction === 'tolak' && (
@@ -385,7 +385,7 @@ export function PeminjamanDetailPage() {
             <ol className="space-y-3">
               {auditLogs.map((entry) => (
                 <li key={entry.id} className="flex gap-3">
-                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-indigo-400" aria-hidden />
+                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#1462D8]" aria-hidden />
                   <div className="space-y-0.5">
                     <Typography variant="body" as="p" className="font-medium">
                       {entry.aksi}
@@ -394,7 +394,7 @@ export function PeminjamanDetailPage() {
                       {entry.user?.name ?? 'Sistem'} · {formatDateTime(entry.createdAt)}
                     </Typography>
                     {entry.alasan && (
-                      <Typography variant="caption" as="p" className="text-slate-300">
+                      <Typography variant="caption" as="p" className="text-slate-600">
                         “{entry.alasan}”
                       </Typography>
                     )}
