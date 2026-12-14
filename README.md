@@ -187,25 +187,24 @@ fp-pweb/
 
 ## 5. Skenario Pengujian
 
-Rencana uji lengkap dan status verifikasi seluruh 16 skenario (T-C1 s.d. T-C16) ada di [`docs/test-plan.md`](docs/test-plan.md):
+Pengujian dilakukan secara end-to-end langsung terhadap API dan database NeonDB (tanpa test runner otomatis, sesuai ketentuan bukti uji pada brief). Rencana uji lengkap seluruh skenario ada di [`docs/test-plan.md`](docs/test-plan.md):
 
 1. **Persetujuan Berhasil (Positive + Auth Negative — T-C1)**: [`docs/evidence/T-C1-approve-berhasil.md`](docs/evidence/T-C1-approve-berhasil.md) — `POST /api/peminjaman/:id/setujui` memperbarui status `DISETUJUI`, mengurangi `Alat.stokTersedia`, dan menulis `AuditLog` dalam satu `prisma.$transaction` (serta menolak `401` tanpa token & `403` untuk `USER`).
 2. **Stok Tidak Cukup / Rollback (Negative — T-C2)**: [`docs/evidence/T-C2-stok-tidak-cukup-rollback.md`](docs/evidence/T-C2-stok-tidak-cukup-rollback.md) — salah satu item habis → `409 INSUFFICIENT_STOCK`, stok item lain tidak berubah, status tetap `DIAJUKAN`, dan `AuditLog` kosong.
 3. **Permintaan Berulang / Idempotensi (Negative — T-C3)**: [`docs/evidence/T-C3-approve-ganda-idempotensi.md`](docs/evidence/T-C3-approve-ganda-idempotensi.md) — approve ganda berurutan & paralel menghasilkan `200` lalu `409 INVALID_STATUS_TRANSITION`, stok hanya berkurang 1 kali.
 4. **Skenario Tambahan & Konsistensi Dashboard (T-C4 s.d. T-C16)**: [`docs/evidence/T-C4-T-C16-skenario-tambahan.md`](docs/evidence/T-C4-T-C16-skenario-tambahan.md) — validasi tolak/kembalikan, filter/pagination/sort, validasi Modul B (T-C14/T-C15), dan kesesuaian angka `GET /api/dashboard/ringkasan` dengan `count()` DB (T-C16).
+5. **Auto-Approve Otomatis & Verifikasi Publik `/verify/:kode` (T-D1)**: [`docs/evidence/T-D1-auto-approve-otomatis.md`](docs/evidence/T-D1-auto-approve-otomatis.md) — `POST /api/peminjaman` otomatis menyetujui (`DISETUJUI`), memotong stok, dan mencatat `PEMINJAMAN_AUTO_DISETUJUI` bila Trust Score & komponen memenuhi syarat, serta menolak auto-approve bila syarat tidak terpenuhi; endpoint publik `GET /api/verify/:kode` mengembalikan status verifikasi tanpa login.
 
 ---
 
 ## 6. Kontribusi Setiap Anggota (Kelompok 4 Mahasiswa)
 
-> NRP dan nama lengkap silakan dilengkapi masing-masing anggota.
-
 | No | Nama | NRP | Peran & Kontribusi |
 | -- | ---- | --- | ------------------ |
-| 1  | Michiko Satriyo |      | **A — Katalog & Inventaris + Tech Lead.** Skema Prisma, migrasi, dan seed (kategori, alat, unit, kit, user). CRUD Kategori & Alat (backend + halaman daftar/detail/formulir), endpoint search/filter/sort/pagination, dropdown, serta ERD. P1: pinout/datasheet/starter code, Smart Kit (API-only), dan Unit Tracking. |
-| 2  | Ali Yarad |      | **B — Pengajuan, Keranjang & Penjadwalan.** Endpoint pengajuan user (`Peminjaman` + `DetailPeminjaman`), validasi stok/tanggal/item duplikat, `CartContext` (`localStorage`), halaman UI user (`/peminjaman/saya`, `/peminjaman/baru`, `/peminjaman/:id`, `/peminjaman/:id/edit`), serta 3 fitur unggulan P1: Booking Calendar cek jadwal bentrok (backend & UI), Smart Voltage Guard, dan BOM Exporter (CSV & Markdown). |
-| 3  | Akbar Reyhan Fabian Susanto |      | **C — Operasional Admin & Serah Terima.** State machine 4 status, transaksi atomik setujui/tolak/kembalikan (`prisma.$transaction` + `stok.service` + `logAudit` + `recomputeTrustScore`), UI admin daftar/detail, Admin Kanban Board (P1), dan bukti uji T-C1..T-C16. |
-| 4  | Muhammad Syadzili Abdul Muhyi |      | **D — Keamanan, Otomasi & Dashboard.** Autentikasi JWT + role `ADMIN`/`USER` (`requireAuth`/`requireRole`), `ProtectedRoute`/`AdminRoute`, helper `logAudit` + halaman Audit Trail, Dashboard Monitoring (agregat DB + auto-refresh), Trust Score & Auto-Approve (P1), dan Automated Overdue Reminder (P1). |
+| 1  | Michiko Artika Satriyo | 5027251105 | **A — Katalog & Inventaris + Tech Lead.** Skema Prisma, migrasi, dan seed (kategori, alat, unit, kit, user). CRUD Kategori & Alat (backend + halaman daftar/detail/formulir), endpoint search/filter/sort/pagination, dropdown, serta ERD. **P1 (3 fitur):** Unit-Level Tracking, Pinout/Datasheet/Starter Code Hub, dan Smart Kit (API + seksi bundling 1-klik ke keranjang di `/alat`). |
+| 2  | Aliya Rahmadina | 5027251056 | **B — Pengajuan, Keranjang & Penjadwalan.** Endpoint pengajuan user (`Peminjaman` + `DetailPeminjaman`), validasi stok/tanggal/item duplikat, `CartContext` (`localStorage`), halaman UI user (`/peminjaman/saya`, `/peminjaman/baru`, `/peminjaman/:id`, `/peminjaman/:id/edit`). **P1 (3 fitur):** Booking Calendar cek jadwal bentrok (backend & UI), Smart Voltage Guard, dan BOM Exporter (CSV & Markdown). |
+| 3  | Akbar Reyhan Fabian Susanto | 5027251053 | **C — Operasional Admin & Serah Terima.** State machine 4 status, transaksi atomik setujui/tolak/kembalikan (`prisma.$transaction` + `stok.service` + `logAudit` + `recomputeTrustScore`), UI admin daftar/detail, bukti uji T-C1..T-C17 & T-D1, serta penyelarasan UI tema sky-blue IoT & navigasi responsif. **P1 (2 fitur):** Admin Kanban Board (drag-and-drop 4 status) dan Tanda Tangan Digital (Canvas) + Berita Acara cetak/PDF + halaman verifikasi publik `/verify/:kode`. |
+| 4  | Muhammad Syadzili Abdul Muhyi | 5027251030 | **D — Keamanan, Otomasi & Dashboard.** Autentikasi JWT + role `ADMIN`/`USER` (`requireAuth`/`requireRole`), `ProtectedRoute`/`AdminRoute`, helper `logAudit` + halaman Audit Trail, Dashboard Monitoring (agregat DB + auto-refresh). **P1 (2 fitur):** Trust Score & Auto-Approve otomatis saat pengajuan (`createPeminjaman`) dan Automated Overdue Reminder (`node-cron` + Discord Webhook / log server). |
 
 ---
 
@@ -221,8 +220,8 @@ Seluruh tangkapan layar disimpan di [`docs/screenshots/`](docs/screenshots/):
 - **Navigasi Responsif / Mobile Sidebar (`< 1024px`)** — tombol hamburger & drawer navigasi pada layar kecil/tablet:
   ![Mobile Sidebar](docs/screenshots/14-mobile-sidebar.png)
 
-### Modul A — Katalog, Inventaris & Unit Tracking
-- **Katalog Alat (`/alat`)** — daftar alat, foto thumbnail, search/filter/pagination:
+### Modul A — Katalog, Inventaris, Smart Kit & Unit Tracking
+- **Katalog Alat & Smart Kit (`/alat`)** — seksi Smart Kit (bundling 1-klik ke keranjang), daftar alat, foto thumbnail, search/filter/pagination:
   ![Katalog Alat](docs/screenshots/02-katalog.png)
 - **Detail Alat (`/alat/:id`)** — foto alat, stok, panel Unit Fisik, pinout/starter code, dan tombol `+ Keranjang`:
   ![Detail Alat](docs/screenshots/03-alat-detail.png)
@@ -237,13 +236,17 @@ Seluruh tangkapan layar disimpan di [`docs/screenshots/`](docs/screenshots/):
 - **Detail Pengajuan & BOM Exporter (`/peminjaman/:id`)**:
   ![Detail Pengajuan](docs/screenshots/06b-pengajuan-detail.png)
 
-### Modul C — Operasional Admin & Kanban Board
+### Modul C — Operasional Admin, Kanban Board & Berita Acara Digital
 - **Daftar Pengajuan Admin — Tabel (`/admin/peminjaman`)**:
   ![Admin Tabel](docs/screenshots/07-admin-tabel.png)
 - **Admin Kanban Board (`/admin/peminjaman?view=kanban`)** — drag-and-drop 4 kolom status:
   ![Admin Kanban](docs/screenshots/08-admin-kanban.png)
 - **Detail Pengajuan Admin (`/admin/peminjaman/:id`)** — aksi setujui/tolak/kembalikan & riwayat audit:
   ![Admin Detail](docs/screenshots/09-admin-detail.png)
+- **Berita Acara Serah Terima & Tanda Tangan Digital (Canvas + Cetak/PDF)**:
+  ![Berita Acara TTD](docs/screenshots/15-berita-acara-ttd.png)
+- **Halaman Verifikasi Publik (`/verify/:kode`)** — verifikasi keaslian dokumen tanpa login:
+  ![Verifikasi Publik](docs/screenshots/16-verify-publik.png)
 
 ### Modul D — Dashboard Monitoring, Audit Trail, Trust Score & Reminder
 - **Dashboard Monitoring (`/admin`)** — agregat seluruh data & auto-refresh 15 detik:
