@@ -90,6 +90,7 @@ erDiagram
 3. **`onDelete: Restrict`** pada relasi ke data riwayat (`DetailPeminjaman` -> `Alat`, `Peminjaman` -> `User`, `Alat` -> `Kategori`). Data yang sudah dipakai transaksi tidak bisa terhapus diam-diam.
 4. **ID `cuid` bertipe String** di semua tabel, mengikuti `User.id`.
 5. **`User` hanya ditambah** kolom `trustScore` dan relasi. Field yang dipakai modul auth tidak berubah, dan `role` tetap `String`.
+6. **Status unit disinkronkan dengan transaksi.** Untuk alat `lacakUnit = true`, `stokTersedia` = jumlah unit `READY`. Persetujuan dan pengembalian peminjaman tidak hanya memotong/mengembalikan stok, tetapi juga mengubah `UnitAlat.status` (`READY` <-> `DIPINJAM`) dan mencatat `peminjamTerakhirId`, sehingga angka stok dan daftar unit tidak pernah bertentangan. Stok tetap diubah lewat `stok.service.ts`; unit hanya diubah statusnya supaya tidak terjadi pemotongan ganda.
 
 ## Constraint di luar Prisma (migrasi SQL terpisah)
 
@@ -115,3 +116,7 @@ ALTER TABLE "Peminjaman" ADD CONSTRAINT "Peminjaman_tanggal_check"
 Tabel untuk fitur P1 anggota lain (misalnya `Waitlist`, `LaporanKerusakan`, `FotoSerahTerima`) dan tabel
 `UnitDipinjam` (unit fisik mana yang dipinjam) **tidak ada di migrasi pertama**. Tabel itu ditambahkan lewat
 migrasi baru begitu pemiliknya memastikan fitur tersebut dikerjakan, sehingga tidak ada tabel yang menganggur.
+
+`UnitDipinjam` juga menjadi batas yang diketahui saat ini: karena relasi unit -> peminjaman belum ada,
+pengembalian memprioritaskan unit dengan `peminjamTerakhirId` yang sama lalu memakai unit `DIPINJAM` lain bila
+kurang. Skenario satu user dengan dua pinjaman aktif pada alat yang sama belum dibedakan per unit.
