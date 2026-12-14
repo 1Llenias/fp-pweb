@@ -3,6 +3,7 @@ import type { HealthStatus } from '@fp-pweb/shared';
 import { Badge, Button, Typography } from '@/components/atoms';
 import { StatusPill } from '@/components/molecules';
 import { useAuth } from '@/context/AuthContext';
+import { useCart } from '@/context/CartContext';
 import { cn } from '@/lib/cn';
 
 // Menu navigasi: satu baris per menu.
@@ -11,6 +12,8 @@ const NAV_ITEMS: Array<{ to: string; label: string; adminOnly?: boolean }> = [
   { to: '/kategori', label: 'Kategori' },
   { to: '/alat', label: 'Alat' },
   // --- B: Pengajuan ---
+  { to: '/peminjaman/saya', label: 'Pengajuan Saya' },
+  { to: '/peminjaman/baru', label: 'Keranjang' },
   // --- C: Operasional Admin ---
   { to: '/admin/peminjaman', label: 'Pengajuan', adminOnly: true },
   // --- D: Dashboard & Audit ---
@@ -28,6 +31,7 @@ export interface NavbarProps {
 
 export function Navbar({ health, isHealthLoading, isHealthError }: NavbarProps) {
   const { user, logout } = useAuth();
+  const { totalJenis } = useCart();
   const navigate = useNavigate();
 
   const pill = (() => {
@@ -78,6 +82,11 @@ export function Navbar({ health, isHealthLoading, isHealthError }: NavbarProps) 
                 }
               >
                 {item.label}
+                {item.to === '/peminjaman/baru' && totalJenis > 0 && (
+                  <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-500 px-1.5 text-[11px] font-semibold text-white">
+                    {totalJenis}
+                  </span>
+                )}
               </NavLink>
             ))}
           </nav>
