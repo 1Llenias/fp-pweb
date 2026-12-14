@@ -122,12 +122,12 @@ export function PengajuanSayaPage() {
         </div>
 
         {flash && (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
             <span>{flash}</span>
             <button
               type="button"
               onClick={() => setFlash(null)}
-              className="text-xs text-emerald-300 underline hover:text-emerald-100"
+              className="text-xs text-emerald-700 underline hover:text-emerald-100"
             >
               Tutup
             </button>
@@ -137,7 +137,7 @@ export function PengajuanSayaPage() {
         {actionError && <ErrorBanner message={actionError} />}
 
         {/* Filter, Search, Sort */}
-        <div className="grid gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-4 sm:grid-cols-3">
+        <div className="grid gap-3 rounded-xl border border-sky-100 bg-white shadow-[0_12px_28px_-14px_rgba(20,98,216,0.16)] p-4 sm:grid-cols-3">
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -211,9 +211,9 @@ export function PengajuanSayaPage() {
           />
         ) : (
           <div className="space-y-4">
-            <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/60">
+            <div className="overflow-x-auto rounded-xl border border-sky-100 bg-white shadow-[0_12px_28px_-14px_rgba(20,98,216,0.16)]">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-800 bg-slate-900/90 text-xs uppercase text-slate-400">
+                <thead className="border-b border-sky-100 bg-white shadow-xl/90 text-xs uppercase text-slate-500">
                   <tr>
                     <th className="px-4 py-3">Kode & Keperluan</th>
                     <th className="px-4 py-3">Jadwal Pinjam</th>
@@ -222,34 +222,34 @@ export function PengajuanSayaPage() {
                     <th className="px-4 py-3 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/80">
+                <tbody className="divide-y divide-slate-100">
                   {items.map((pjm) => {
                     const statusBadge = getDisplayStatus(pjm.status, pjm.tanggalKembali);
                     const totalUnit = pjm.detail.reduce((sum, d) => sum + d.jumlah, 0);
                     const canModify = pjm.status === 'DIAJUKAN';
 
                     return (
-                      <tr key={pjm.id} className="hover:bg-slate-800/40">
+                      <tr key={pjm.id} className="hover:bg-[#EBF3FF]/40">
                         <td className="px-4 py-3">
                           <Link
                             to={`/peminjaman/${pjm.id}`}
-                            className="font-mono text-xs font-semibold text-indigo-300 hover:text-indigo-200 hover:underline"
+                            className="font-mono text-xs font-semibold text-[#1462D8] hover:text-[#0F4CB8] hover:underline"
                           >
                             {formatKodePeminjaman(pjm)}
                           </Link>
-                          <p className="mt-0.5 text-slate-200">
+                          <p className="mt-0.5 text-slate-700">
                             {pjm.keperluan || <span className="italic text-slate-500">Tanpa catatan keperluan</span>}
                           </p>
                         </td>
-                        <td className="px-4 py-3 text-xs text-slate-300">
+                        <td className="px-4 py-3 text-xs text-slate-600">
                           <div>{formatDate(pjm.tanggalPinjam)}</div>
                           <div className="text-slate-500">s/d {formatDate(pjm.tanggalKembali)}</div>
                         </td>
-                        <td className="px-4 py-3 text-xs text-slate-300">
-                          <div className="font-medium text-slate-100">
+                        <td className="px-4 py-3 text-xs text-slate-600">
+                          <div className="font-medium text-slate-800">
                             {pjm.detail.length} jenis ({totalUnit} unit)
                           </div>
-                          <div className="mt-0.5 line-clamp-1 text-slate-400">
+                          <div className="mt-0.5 line-clamp-1 text-slate-500">
                             {pjm.detail
                               .map((d) => `${d.alat?.nama ?? 'Alat'} ×${d.jumlah}`)
                               .join(', ')}
@@ -297,11 +297,11 @@ export function PengajuanSayaPage() {
 
             {/* Pagination */}
             {pagination && (
-              <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-400">
+              <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-500">
                 <span>
-                  Menampilkan halaman <strong className="text-slate-200">{pagination.page}</strong> dari{' '}
-                  <strong className="text-slate-200">{pagination.totalPages}</strong> (total{' '}
-                  <strong className="text-slate-200">{pagination.total}</strong> pengajuan)
+                  Menampilkan halaman <strong className="text-slate-700">{pagination.page}</strong> dari{' '}
+                  <strong className="text-slate-700">{pagination.totalPages}</strong> (total{' '}
+                  <strong className="text-slate-700">{pagination.total}</strong> pengajuan)
                 </span>
                 <div className="flex items-center gap-2">
                   <Button
