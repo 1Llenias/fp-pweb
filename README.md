@@ -203,7 +203,7 @@ Rencana uji lengkap dan status verifikasi seluruh 16 skenario (T-C1 s.d. T-C16) 
 | No | Nama | NRP | Peran & Kontribusi |
 | -- | ---- | --- | ------------------ |
 | 1  | Michiko Satriyo |      | **A — Katalog & Inventaris + Tech Lead.** Skema Prisma, migrasi, dan seed (kategori, alat, unit, kit, user). CRUD Kategori & Alat (backend + halaman daftar/detail/formulir), endpoint search/filter/sort/pagination, dropdown, serta ERD. |
-| 2  | Ali Yarad |      | **B — Pengajuan, Keranjang & Penjadwalan.** Endpoint pengajuan user: keranjang multi-item (`Peminjaman` + `DetailPeminjaman`), validasi stok/tanggal/item duplikat, dan Booking Calendar cek jadwal bentrok (P1). _Halaman UI `/peminjaman*` masih dalam pengerjaan._ |
+| 2  | Ali Yarad |      | **B — Pengajuan, Keranjang & Penjadwalan.** Endpoint pengajuan user (`Peminjaman` + `DetailPeminjaman`), validasi stok/tanggal/item duplikat, `CartContext` (`localStorage`), halaman UI user (`/peminjaman/saya`, `/peminjaman/baru`, `/peminjaman/:id`, `/peminjaman/:id/edit`), serta 3 fitur unggulan P1: Booking Calendar cek jadwal bentrok (backend & UI), Smart Voltage Guard, dan BOM Exporter (CSV & Markdown). |
 | 3  | Akbar Reyhan Fabian Susanto |      | **C — Operasional Admin & Serah Terima.** State machine 4 status, transaksi atomik setujui/tolak/kembalikan (`prisma.$transaction` + `stok.service` + `logAudit` + `recomputeTrustScore`), UI admin daftar/detail, Admin Kanban Board (P1), dan bukti uji T-C1..T-C16. |
 | 4  | Muhammad Syadzili Abdul Muhyi |      | **D — Keamanan, Otomasi & Dashboard.** Autentikasi JWT + role `ADMIN`/`USER` (`requireAuth`/`requireRole`), `ProtectedRoute`/`AdminRoute`, helper `logAudit` + halaman Audit Trail, Dashboard Monitoring (agregat DB + auto-refresh), Trust Score & Auto-Approve (P1), dan Automated Overdue Reminder (P1). |
 
@@ -213,16 +213,15 @@ Rencana uji lengkap dan status verifikasi seluruh 16 skenario (T-C1 s.d. T-C16) 
 
 Simpan gambar di `docs/screenshots/` dengan nama file di bawah, lalu tautkan di sini.
 
-> Catatan: baris `05` dan `06` (halaman user `/peminjaman*`) menunggu UI Modul B selesai.
-
 | File | Halaman | Akun | Yang ditampilkan |
 | --- | --- | --- | --- |
 | `01-login.png` | `/login` | — | Form login |
 | `02-katalog.png` | `/alat` | USER | Daftar alat + search/filter/pagination |
-| `03-alat-detail.png` | `/alat/:id` | USER | Detail alat + pinout/datasheet/starter code |
+| `03-alat-detail.png` | `/alat/:id` | USER | Detail alat + pinout/datasheet/starter code + tombol Keranjang |
 | `04-kategori.png` | `/kategori` | ADMIN | Daftar kategori + tombol aksi |
-| `05-form-pengajuan.png` | `/peminjaman/baru` | USER | Keranjang + rentang tanggal + cek ketersediaan |
-| `06-pengajuan-saya.png` | `/peminjaman` | USER | Daftar pengajuan + filter status |
+| `05-form-pengajuan.png` | `/peminjaman/baru` | USER | Keranjang + Voltage Guard + rentang tanggal + Booking Calendar cek bentrok |
+| `06-pengajuan-saya.png` | `/peminjaman/saya` | USER | Daftar pengajuan + search/filter status/pagination + aksi ubah/batalkan |
+| `06b-pengajuan-detail.png` | `/peminjaman/:id` | USER | Detail pengajuan + tombol Export BOM (CSV/Markdown) |
 | `07-admin-tabel.png` | `/admin/peminjaman` | ADMIN | Daftar pengajuan (tabel, search/sort/pagination) |
 | `08-admin-kanban.png` | `/admin/peminjaman?view=kanban` | ADMIN | Kanban Board 4 kolom |
 | `09-admin-detail.png` | `/admin/peminjaman/:id` | ADMIN | Detail + tombol aksi + riwayat audit |
@@ -312,5 +311,12 @@ _Contoh penulisan setelah file tersedia:_ `![Katalog](docs/screenshots/02-katalo
 - **Validasi backend**: jumlah tidak melebihi stok tersedia, `tanggalKembali >= tanggalPinjam`, dan item tidak duplikat
   (dijaga `@@unique([peminjamanId, alatId])`).
 - **Booking Calendar (P1)**: `GET /api/peminjaman/ketersediaan?alatIds=..&tanggalPinjam=..&tanggalKembali=..`
-  mengembalikan `sisaUntukRentang` dan `jadwalBentrok[]`, sehingga jadwal yang bertabrakan ditolak dari data tersimpan;
-  `GET /api/peminjaman/jadwal` menampilkan jadwal per alat.
+  mengembalikan `sisaUntukRentang` dan `jadwalBentrok[]`, sehingga jadwal yang bertabrakan ditolak dari data tersimpan (`409 SCHEDULE_CONFLICT`);
+  `GET /api/peminjaman/jadwal` menampilkan jadwal aktif per alat. Pada form pengajuan, pengecekan dilakukan otomatis saat tanggal/item berubah dan menampilkan slot yang sedang terpesan.
+- **UI User & Keranjang (`CartContext`)**:
+  - `/peminjaman/baru` & `/peminjaman/:id/edit` — keranjang persisten (`localStorage`), pemilih alat dari `/api/dropdown/alat?tersedia=true`, multi-item dengan jumlah berbeda, cegah duplikat, dan tampilkan error validasi per field dari API.
+  - `/peminjaman/saya` — daftar pengajuan user dengan search, filter status (dari `/api/dropdown/status-peminjaman`), sort, pagination, serta aksi ubah/batalkan saat status masih `DIAJUKAN`.
+  - `/peminjaman/:id` — halaman detail pengajuan beserta daftar alat dan tombol aksi pemilik.
+  - Integrasi tombol **+ Keranjang** pada `/alat/:id` dan badge jumlah item keranjang pada `Navbar`.
+- **Smart Compatibility & Voltage Guard (P1)**: mendeteksi pencampuran komponen 3.3V dan 5V (serta LED tanpa resistor) di keranjang secara otomatis, dilengkapi tombol 1-klik untuk menambahkan komponen pelengkap (`Logic Level Converter` / `Resistor`) dari katalog.
+- **BOM Exporter (P1)**: mengekspor daftar komponen dari halaman `/peminjaman/:id` ke file **CSV** (UTF-8 BOM), **Markdown** (`.md`), atau salin tabel Markdown langsung ke clipboard untuk laporan praktikum/proposal proyek.

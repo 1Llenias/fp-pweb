@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import type { Alat, SelectOption } from '@fp-pweb/shared';
+import type { Alat, KetersediaanAlat, SelectOption } from '@fp-pweb/shared';
 import { Badge, Button, Input, Select, Textarea, Typography } from '@/components/atoms';
 import { EmptyState, ErrorBanner, FormField, LoadingState } from '@/components/molecules';
 import { AppShell } from '@/components/templates/AppShell';
 import { useCart } from '@/context/CartContext';
 import { getErrorMessage, getFieldErrors } from '@/lib/formErrors';
+import { formatDate, formatVoltase } from '@/lib/format';
 import { formatKodePeminjaman } from '@/lib/peminjamanStatus';
+import { analyzeCompatibility } from '@/lib/voltageGuard';
 import { alatService } from '@/services/alat.service';
 import { dropdownService } from '@/services/dropdown.service';
 import { peminjamanService } from '@/services/peminjaman.service';
@@ -15,6 +17,7 @@ interface FormItemRow {
   alatId: string;
   nama: string;
   stokTersedia: number;
+  voltage: number | null;
   jumlah: number;
 }
 
@@ -61,6 +64,11 @@ export function PengajuanFormPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
+  // State P1 Booking Calendar: cek ketersediaan jadwal real-time
+  const [availability, setAvailability] = useState<KetersediaanAlat[]>([]);
+  const [isCheckingSchedule, setIsCheckingSchedule] = useState(false);
+  const [scheduleError, setScheduleError] = useState<string | null>(null);
+
   // Muat pilihan alat dari endpoint dropdown backend + detail stok alat
   // Jika mode edit, muat juga data pengajuan yang akan diubah
   useEffect(() => {
@@ -98,6 +106,7 @@ export function PengajuanFormPage() {
                 alatId: d.alatId,
                 nama: d.alat?.nama ?? info?.nama ?? 'Alat',
                 stokTersedia: info?.stokTersedia ?? d.jumlah,
+                voltage: info?.voltage ?? null,
                 jumlah: d.jumlah,
               };
             }),
@@ -125,10 +134,82 @@ export function PengajuanFormPage() {
         alatId: item.alatId,
         nama: latest?.nama ?? item.nama,
         stokTersedia: latest?.stokTersedia ?? item.stokTersedia,
+        voltage: latest?.voltage ?? item.voltage ?? null,
         jumlah: item.jumlah,
       };
     });
   }, [isEdit, editItems, cart.items, alatMap]);
+
+  // P1: Smart Compatibility & Voltage Guard
+  const compatibilityWarnings = useMemo(
+    () => analyzeCompatibility(activeItems, alatMap.values()),
+    [activeItems, alatMap],
+  );
+
+  // P1: Booking Calendar — cek ketersediaan & jadwal bentrok otomatis saat alat/tanggal berubah
+  const activeAlatIdsKey = useMemo(
+    () => activeItems.map((i) => i.alatId).join(','),
+    [activeItems],
+  );
+
+  useEffect(() => {
+    if (!activeAlatIdsKey || !tanggalPinjam || !tanggalKembali) {
+      setAvailability([]);
+      setScheduleError(null);
+      return undefined;
+    }
+
+    if (tanggalKembali < tanggalPinjam) {
+      setAvailability([]);
+      setScheduleError('Tanggal kembali tidak boleh sebelum tanggal pinjam.');
+      return undefined;
+    }
+
+    let active = true;
+    const timer = window.setTimeout(() => {
+      setIsCheckingSchedule(true);
+      setScheduleError(null);
+
+      peminjamanService
+        .cekKetersediaan({
+          alatIds: activeAlatIdsKey.split(','),
+          tanggalPinjam: dateInputToIso(tanggalPinjam, false),
+          tanggalKembali: dateInputToIso(tanggalKembali, true),
+          ...(isEdit && id ? { excludePeminjamanId: id } : {}),
+        })
+        .then((res) => {
+          if (active) setAvailability(res);
+        })
+        .catch((err: unknown) => {
+          if (active) {
+            setAvailability([]);
+            setScheduleError(getErrorMessage(err));
+          }
+        })
+        .finally(() => {
+          if (active) setIsCheckingSchedule(false);
+        });
+    }, 250);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [activeAlatIdsKey, tanggalPinjam, tanggalKembali, isEdit, id]);
+
+  const availabilityById = useMemo(
+    () => new Map(availability.map((a) => [a.alatId, a])),
+    [availability],
+  );
+
+  const hasScheduleConflict = useMemo(
+    () =>
+      activeItems.some((item) => {
+        const info = availabilityById.get(item.alatId);
+        return Boolean(info && item.jumlah > info.sisaUntukRentang);
+      }),
+    [activeItems, availabilityById],
+  );
 
   // Opsi dropdown alat yang belum masuk daftar (cegah duplikat sejak di UI)
   const availableOptions = useMemo(() => {
@@ -136,32 +217,50 @@ export function PengajuanFormPage() {
     return alatOptions.filter((opt) => !usedIds.has(opt.value));
   }, [alatOptions, activeItems]);
 
+  function tambahAlatKeDaftar(alat: Alat, qty = 1) {
+    const jumlahValid = Math.max(1, Math.floor(qty));
+    if (isEdit) {
+      setEditItems((prev) => {
+        if (prev.some((row) => row.alatId === alat.id)) return prev;
+        return [
+          ...prev,
+          {
+            alatId: alat.id,
+            nama: alat.nama,
+            stokTersedia: alat.stokTersedia,
+            voltage: alat.voltage,
+            jumlah: jumlahValid,
+          },
+        ];
+      });
+    } else {
+      cart.addItem(alat, jumlahValid);
+    }
+  }
+
   function handleTambahItem() {
     if (!selectedAlatId) return;
     const alat = alatMap.get(selectedAlatId);
     const opt = alatOptions.find((o) => o.value === selectedAlatId);
     const qty = Math.max(1, Math.floor(selectedJumlah || 1));
 
-    if (isEdit) {
-      setEditItems((prev) => {
-        if (prev.some((row) => row.alatId === selectedAlatId)) return prev;
-        return [
-          ...prev,
-          {
-            alatId: selectedAlatId,
-            nama: alat?.nama ?? opt?.label ?? 'Alat',
-            stokTersedia: alat?.stokTersedia ?? qty,
-            jumlah: qty,
-          },
-        ];
-      });
-    } else if (alat) {
-      cart.addItem(alat, qty);
+    if (alat) {
+      tambahAlatKeDaftar(alat, qty);
     } else if (opt) {
-      cart.addItem(
-        { id: opt.value, nama: opt.label, stokTersedia: qty, voltage: null, kategori: null },
-        qty,
-      );
+      if (isEdit) {
+        setEditItems((prev) => {
+          if (prev.some((row) => row.alatId === opt.value)) return prev;
+          return [
+            ...prev,
+            { alatId: opt.value, nama: opt.label, stokTersedia: qty, voltage: null, jumlah: qty },
+          ];
+        });
+      } else {
+        cart.addItem(
+          { id: opt.value, nama: opt.label, stokTersedia: qty, voltage: null, kategori: null },
+          qty,
+        );
+      }
     }
 
     setSelectedAlatId('');
@@ -261,7 +360,7 @@ export function PengajuanFormPage() {
               <Typography variant="muted">
                 {isEdit
                   ? 'Perbarui jadwal, keperluan, atau daftar alat selama status masih Diajukan.'
-                  : 'Tambahkan beberapa alat IoT dengan jumlah berbeda, tentukan jadwal, lalu kirim pengajuan.'}
+                  : 'Tambahkan beberapa alat IoT dengan jumlah berbeda, cek kompatibilitas voltase & jadwal, lalu kirim pengajuan.'}
               </Typography>
             </div>
             <Button
@@ -294,7 +393,8 @@ export function PengajuanFormPage() {
                   <option value="">-- Pilih alat dari katalog --</option>
                   {availableOptions.map((opt) => {
                     const info = alatMap.get(opt.value);
-                    const stokText = info ? ` (stok: ${info.stokTersedia})` : '';
+                    const voltText = info?.voltage ? ` · ${formatVoltase(info.voltage)}` : '';
+                    const stokText = info ? ` (stok: ${info.stokTersedia}${voltText})` : '';
                     return (
                       <option key={opt.value} value={opt.value}>
                         {opt.label}
@@ -352,7 +452,12 @@ export function PengajuanFormPage() {
                     <div key={item.alatId} className="space-y-1.5 p-3.5">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                          <div className="font-medium text-slate-100">{item.nama}</div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-medium text-slate-100">{item.nama}</span>
+                            {item.voltage !== null && (
+                              <Badge tone="neutral">{formatVoltase(item.voltage)}</Badge>
+                            )}
+                          </div>
                           <div className="text-xs text-slate-400">
                             Stok tersedia saat ini: {item.stokTersedia} unit
                           </div>
@@ -413,11 +518,62 @@ export function PengajuanFormPage() {
                 })}
               </div>
             )}
+
+            {/* P1: Smart Compatibility & Voltage Guard */}
+            {activeItems.length > 0 && (
+              <div className="space-y-2">
+                {compatibilityWarnings.length === 0 ? (
+                  <div className="flex items-center gap-2 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-200">
+                    <Badge tone="success">Voltage Guard</Badge>
+                    <span>Kompatibilitas voltase & komponen di keranjang aman.</span>
+                  </div>
+                ) : (
+                  compatibilityWarnings.map((warn) => (
+                    <div
+                      key={warn.id}
+                      className={
+                        warn.severity === 'warning'
+                          ? 'space-y-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm text-amber-100'
+                          : 'space-y-2 rounded-lg border border-sky-500/40 bg-sky-500/10 p-3.5 text-sm text-sky-100'
+                      }
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="font-semibold">{warn.title}</div>
+                        <Badge tone={warn.severity === 'warning' ? 'warning' : 'neutral'}>
+                          Voltage Guard
+                        </Badge>
+                      </div>
+                      <p className="text-xs leading-relaxed opacity-90">{warn.message}</p>
+                      {warn.recommendedAlat && (
+                        <div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => tambahAlatKeDaftar(warn.recommendedAlat!, 1)}
+                          >
+                            + Tambah {warn.recommendedAlat.nama} (stok:{' '}
+                            {warn.recommendedAlat.stokTersedia})
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
           </section>
 
-          {/* Bagian 2: Jadwal & Keperluan */}
+          {/* Bagian 2: Jadwal, Booking Calendar & Keperluan */}
           <section className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-            <Typography variant="h3">2. Jadwal & Keperluan</Typography>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Typography variant="h3">2. Jadwal, Ketersediaan & Keperluan</Typography>
+              {isCheckingSchedule && (
+                <Typography variant="caption" as="span">
+                  Memeriksa jadwal bentrok...
+                </Typography>
+              )}
+            </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField
@@ -451,6 +607,65 @@ export function PengajuanFormPage() {
               </FormField>
             </div>
 
+            {/* P1: Booking Calendar — Ringkasan ketersediaan & jadwal terpakai */}
+            {activeItems.length > 0 && (
+              <div className="space-y-2.5 rounded-lg border border-slate-800 bg-slate-950/60 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-300">
+                    Booking Calendar · Cek Bentrok Jadwal
+                  </div>
+                  {!isCheckingSchedule && availability.length > 0 && (
+                    <Badge tone={hasScheduleConflict ? 'danger' : 'success'}>
+                      {hasScheduleConflict ? 'Ada Jadwal Bentrok' : 'Jadwal Tersedia'}
+                    </Badge>
+                  )}
+                </div>
+
+                {scheduleError ? (
+                  <p className="text-xs text-rose-400">{scheduleError}</p>
+                ) : availability.length === 0 && !isCheckingSchedule ? (
+                  <p className="text-xs text-slate-400">
+                    Pilih tanggal pinjam dan kembali untuk melihat ketersediaan jadwal.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-slate-800/80">
+                    {activeItems.map((item) => {
+                      const info = availabilityById.get(item.alatId);
+                      if (!info) return null;
+                      const bentrok = item.jumlah > info.sisaUntukRentang;
+
+                      return (
+                        <div key={item.alatId} className="space-y-1.5 py-2.5 first:pt-0 last:pb-0">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span className="font-medium text-slate-200">{info.nama}</span>
+                            <span className={bentrok ? 'font-semibold text-rose-400' : 'text-emerald-300'}>
+                              {bentrok
+                                ? `Bentrok! Diminta ${item.jumlah}, sisa jadwal ${info.sisaUntukRentang} dari ${info.stokTotal} unit`
+                                : `Tersedia (sisa jadwal ${info.sisaUntukRentang} dari ${info.stokTotal} unit)`}
+                            </span>
+                          </div>
+
+                          {info.jadwalBentrok.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5">
+                              {info.jadwalBentrok.map((slot) => (
+                                <span
+                                  key={slot.peminjamanId}
+                                  className="rounded border border-slate-700/80 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-300"
+                                >
+                                  Terpesan {slot.jumlah} unit: {formatDate(slot.tanggalPinjam)} –{' '}
+                                  {formatDate(slot.tanggalKembali)} ({slot.status})
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
             <FormField
               label="Keperluan (opsional)"
               htmlFor="keperluan"
@@ -476,7 +691,11 @@ export function PengajuanFormPage() {
                 Kosongkan Keranjang
               </Button>
             )}
-            <Button type="submit" isLoading={isSubmitting} disabled={activeItems.length === 0}>
+            <Button
+              type="submit"
+              isLoading={isSubmitting}
+              disabled={activeItems.length === 0 || hasScheduleConflict}
+            >
               {isEdit ? 'Simpan Perubahan' : 'Kirim Pengajuan Peminjaman'}
             </Button>
           </div>

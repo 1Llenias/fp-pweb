@@ -6,6 +6,7 @@ import { EmptyState, ErrorBanner, LoadingState } from '@/components/molecules';
 import { AppShell } from '@/components/templates/AppShell';
 import { useAuth } from '@/context/AuthContext';
 import { readFlash } from '@/lib/flash';
+import { buildBomCsv, buildBomMarkdown, downloadTextFile } from '@/lib/bomExporter';
 import { getErrorMessage } from '@/lib/formErrors';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { formatKodePeminjaman, getDisplayStatus } from '@/lib/peminjamanStatus';
@@ -23,6 +24,7 @@ export function PengajuanDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [copiedMarkdown, setCopiedMarkdown] = useState(false);
 
   useEffect(() => {
     if (!id) return undefined;
@@ -66,6 +68,33 @@ export function PengajuanDetailPage() {
     } catch (err: unknown) {
       setActionError(getErrorMessage(err));
       setIsDeleting(false);
+    }
+  }
+
+  function handleDownloadCsv() {
+    if (!peminjaman) return;
+    const kode = formatKodePeminjaman(peminjaman);
+    downloadTextFile(`BOM-${kode}.csv`, buildBomCsv(peminjaman), 'text/csv;charset=utf-8');
+  }
+
+  function handleDownloadMarkdown() {
+    if (!peminjaman) return;
+    const kode = formatKodePeminjaman(peminjaman);
+    downloadTextFile(
+      `BOM-${kode}.md`,
+      buildBomMarkdown(peminjaman),
+      'text/markdown;charset=utf-8',
+    );
+  }
+
+  async function handleCopyMarkdown() {
+    if (!peminjaman) return;
+    try {
+      await navigator.clipboard.writeText(buildBomMarkdown(peminjaman));
+      setCopiedMarkdown(true);
+      window.setTimeout(() => setCopiedMarkdown(false), 2000);
+    } catch {
+      setActionError('Gagal menyalin ke clipboard. Silakan gunakan tombol Unduh Markdown.');
     }
   }
 
@@ -202,13 +231,26 @@ export function PengajuanDetailPage() {
             )}
           </section>
 
-          {/* Tabel Daftar Alat */}
-          <section className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-            <div className="flex items-center justify-between gap-2">
-              <Typography variant="h3">Daftar Alat Dipinjam</Typography>
-              <Badge tone="neutral">
-                {peminjaman.detail.length} jenis · {totalUnit} unit
-              </Badge>
+          {/* Tabel Daftar Alat + P1 BOM Exporter */}
+          <section className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Typography variant="h3">Daftar Alat Dipinjam</Typography>
+                <Badge tone="neutral">
+                  {peminjaman.detail.length} jenis · {totalUnit} unit
+                </Badge>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" variant="secondary" onClick={handleDownloadCsv}>
+                  Export BOM (CSV)
+                </Button>
+                <Button size="sm" variant="secondary" onClick={handleDownloadMarkdown}>
+                  Export BOM (Markdown)
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => void handleCopyMarkdown()}>
+                  {copiedMarkdown ? 'Markdown Tersalin!' : 'Salin Markdown'}
+                </Button>
+              </div>
             </div>
 
             <div className="overflow-x-auto rounded-lg border border-slate-800">
