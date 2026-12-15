@@ -84,6 +84,7 @@ model Alat {
   bolehAutoApprove Boolean @default(false) // D: Auto-Approve komponen murah
 
   // Pinout, Datasheet & Starter Code Hub
+  imageUrl              String?
   pinoutUrl             String?
   datasheetUrl          String?
   starterCodeArduino    String? 

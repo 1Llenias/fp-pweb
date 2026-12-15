@@ -37,11 +37,40 @@ const KEYWORD_MATCHERS: Array<{ pattern: RegExp; src: string }> = [
   { pattern: /\bled\b|dioda/i, src: '/images/alat/led-red.svg' },
 ];
 
+export interface AlatPresetImage {
+  label: string;
+  src: string;
+}
+
+export const PRESET_ALAT_IMAGES: AlatPresetImage[] = [
+  { label: 'ESP32 DevKit', src: '/images/alat/esp32.jpg' },
+  { label: 'Arduino Uno', src: '/images/alat/arduino-uno.jpg' },
+  { label: 'Sensor DHT22', src: '/images/alat/dht22.jpg' },
+  { label: 'Ultrasonik HC-SR04', src: '/images/alat/hcsr04.jpg' },
+  { label: 'Sensor Gas MQ-2', src: '/images/alat/mq2.jpg' },
+  { label: 'Modul Relay', src: '/images/alat/relay.jpg' },
+  { label: 'Motor Servo', src: '/images/alat/servo.jpg' },
+  { label: 'OLED I2C', src: '/images/alat/oled.jpg' },
+  { label: 'Buzzer', src: '/images/alat/buzzer.jpg' },
+  { label: 'Level Converter', src: '/images/alat/llc.jpg' },
+  { label: 'Breadboard', src: '/images/alat/breadboard.jpg' },
+  { label: 'Resistor', src: '/images/alat/resistor.jpg' },
+  { label: 'Kabel Jumper', src: '/images/alat/jumper.jpg' },
+  { label: 'Kabel USB', src: '/images/alat/usb-micro.svg' },
+  { label: 'LED 5mm', src: '/images/alat/led-red.svg' },
+];
+
 /**
- * Resolves a local studio product image for any seeded or newly created IoT device.
- * Returns null if no specific match is found (caller renders a clean IoT fallback graphic).
+ * Resolves an image for any seeded or newly created IoT device:
+ * 1) Explicit `imageUrl` saved in DB (uploaded/URL/preset)
+ * 2) Seeded device ID mapping
+ * 3) Device name keyword matcher
+ * Returns null if no match is found (caller renders a clean IoT fallback graphic).
  */
-export function getAlatImageSrc(alat: Pick<Alat, 'id' | 'nama'>): string | null {
+export function getAlatImageSrc(
+  alat: Pick<Alat, 'id' | 'nama'> & { imageUrl?: string | null },
+): string | null {
+  if (alat.imageUrl) return alat.imageUrl;
   if (IMAGE_BY_ID[alat.id]) return IMAGE_BY_ID[alat.id];
   const found = KEYWORD_MATCHERS.find((entry) => entry.pattern.test(alat.nama));
   return found ? found.src : null;

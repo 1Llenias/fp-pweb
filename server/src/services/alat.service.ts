@@ -26,6 +26,7 @@ interface AlatRow {
   voltage: number | null;
   hargaGanti: number | null;
   bolehAutoApprove: boolean;
+  imageUrl: string | null;
   pinoutUrl: string | null;
   datasheetUrl: string | null;
   starterCodeArduino: string | null;
@@ -49,6 +50,7 @@ function toAlat(row: AlatRow): Alat {
     voltage: row.voltage,
     hargaGanti: row.hargaGanti,
     bolehAutoApprove: row.bolehAutoApprove,
+    imageUrl: row.imageUrl,
     pinoutUrl: row.pinoutUrl,
     datasheetUrl: row.datasheetUrl,
     starterCodeArduino: row.starterCodeArduino,
@@ -82,6 +84,7 @@ function dataDasar(input: AlatInputParsed) {
     voltage: input.voltage,
     hargaGanti: input.hargaGanti,
     bolehAutoApprove: input.bolehAutoApprove,
+    imageUrl: input.imageUrl,
     pinoutUrl: input.pinoutUrl,
     datasheetUrl: input.datasheetUrl,
     starterCodeArduino: input.starterCodeArduino,

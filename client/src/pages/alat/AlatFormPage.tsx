@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Button, Input, Textarea, Typography } from '@/components/atoms';
-import { EmptyState, ErrorBanner, FormField, LoadingState } from '@/components/molecules';
+import { AlatImageField, EmptyState, ErrorBanner, FormField, LoadingState } from '@/components/molecules';
 import { AppShell } from '@/components/templates/AppShell';
 import { useAuth } from '@/context/AuthContext';
 import { useKategoriOptions } from '@/hooks/useKategoriOptions';
@@ -225,6 +225,14 @@ export function AlatFormPage() {
                   maxLength={1000}
                 />
               </FormField>
+            </Section>
+
+            <Section title="Gambar / Foto Alat">
+              <AlatImageField
+                value={form.imageUrl}
+                onChange={(nextUrl) => ubah('imageUrl', nextUrl)}
+                error={fieldErrors.imageUrl}
+              />
             </Section>
 
             <Section title="Stok">

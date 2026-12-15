@@ -1,3 +1,4 @@
+export * from './AlatImageField';
 export * from './EmptyState';
 export * from './ErrorBanner';
 export * from './FormField';

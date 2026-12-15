@@ -30,6 +30,7 @@ export interface Alat {
   voltage: number | null;
   hargaGanti: number | null;
   bolehAutoApprove: boolean;
+  imageUrl: string | null;
   pinoutUrl: string | null;
   datasheetUrl: string | null;
   starterCodeArduino: string | null;
@@ -49,6 +50,7 @@ export interface AlatInput {
   voltage?: number | null;
   hargaGanti?: number | null;
   bolehAutoApprove?: boolean;
+  imageUrl?: string | null;
   pinoutUrl?: string | null;
   datasheetUrl?: string | null;
   starterCodeArduino?: string | null;

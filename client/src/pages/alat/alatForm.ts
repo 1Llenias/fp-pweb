@@ -13,6 +13,7 @@ export interface AlatFormState {
   voltage: string;
   hargaGanti: string;
   bolehAutoApprove: boolean;
+  imageUrl: string;
   pinoutUrl: string;
   datasheetUrl: string;
   starterCodeArduino: string;
@@ -30,6 +31,7 @@ export const EMPTY_ALAT_FORM: AlatFormState = {
   voltage: '',
   hargaGanti: '',
   bolehAutoApprove: false,
+  imageUrl: '',
   pinoutUrl: '',
   datasheetUrl: '',
   starterCodeArduino: '',
@@ -60,6 +62,7 @@ export function dariAlat(alat: Alat): AlatFormState {
     voltage: alat.voltage === null ? '' : String(alat.voltage),
     hargaGanti: alat.hargaGanti === null ? '' : String(alat.hargaGanti),
     bolehAutoApprove: alat.bolehAutoApprove,
+    imageUrl: alat.imageUrl ?? '',
     pinoutUrl: alat.pinoutUrl ?? '',
     datasheetUrl: alat.datasheetUrl ?? '',
     starterCodeArduino: alat.starterCodeArduino ?? '',
@@ -85,6 +88,7 @@ export function toPayload(form: AlatFormState, isEdit: boolean): AlatInput {
     voltage: angkaAtauNull(form.voltage),
     hargaGanti: angkaAtauNull(form.hargaGanti),
     bolehAutoApprove: form.bolehAutoApprove,
+    imageUrl: kosongKeNull(form.imageUrl),
     pinoutUrl: kosongKeNull(form.pinoutUrl),
     datasheetUrl: kosongKeNull(form.datasheetUrl),
     starterCodeArduino: kosongKeNull(form.starterCodeArduino),

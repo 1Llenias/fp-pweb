@@ -26,6 +26,26 @@ function urlOpsional(label: string) {
     .transform((nilai) => (nilai ? nilai : null));
 }
 
+// Gambar alat opsional: kosong -> null, mendukung URL http(s), path lokal /images/..., atau data URL gambar.
+function imageUrlOpsional() {
+  return z
+    .string({ error: 'Gambar alat harus berupa teks' })
+    .trim()
+    .max(600_000, 'Ukuran data gambar terlalu besar (maksimal ~400 KB)')
+    .refine(
+      (nilai) =>
+        nilai === '' ||
+        /^https?:\/\/\S+$/i.test(nilai) ||
+        /^\/images\/[\w./-]+$/i.test(nilai) ||
+        /^data:image\/(?:png|jpeg|jpg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/i.test(nilai),
+      {
+        error: 'Gambar harus berupa tautan http(s)://, path /images/..., atau upload gambar valid',
+      },
+    )
+    .nullish()
+    .transform((nilai) => (nilai ? nilai : null));
+}
+
 function bilanganBulat(label: string) {
   return z
     .number({ error: `${label} harus berupa angka` })
@@ -57,6 +77,7 @@ export const alatInputSchema = z
       .nullish()
       .transform((nilai) => nilai ?? null),
     bolehAutoApprove: z.boolean({ error: 'Auto-approve harus berupa true atau false' }).default(false),
+    imageUrl: imageUrlOpsional(),
     pinoutUrl: urlOpsional('Tautan pinout'),
     datasheetUrl: urlOpsional('Tautan datasheet'),
     starterCodeArduino: teksOpsional('Kode Arduino', 20000),
